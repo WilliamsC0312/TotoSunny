@@ -105,7 +105,7 @@
         <span>当前为纯本地模式（可直接双击日期记日程），想把 Google 日历或课表同步进来？</span>
       </div>
       <div class="auth-banner-actions">
-        <button id="btnBannerGuide" class="btn-primary-xs" type="button">30 秒免登录导入</button>
+        <button id="btnBannerGuide" class="btn-primary-xs" type="button">连接完整版日历</button>
         <button id="btnBannerDismiss" class="btn-secondary-xs" type="button">先直接用</button>
       </div>
     </div>
@@ -515,149 +515,199 @@
       </div>
     </div>
 
-    <!-- ==================== 场景化图文日历导入向导 ==================== -->
+    <!-- ==================== 日历导入与连接向导（完整功能版 vs 简单版） ==================== -->
     <div id="syncGuideModal" class="modal-backdrop">
       <div class="modal-box sync-guide-box">
         <div class="modal-head">
           <div>
-            <div class="modal-title">把你的日程同步到桌面</div>
-            <div class="modal-sub">先选你平时常用的日历，跟着图解 30 秒就能连上</div>
+            <div class="modal-title">连接我的日历</div>
+            <div class="modal-sub">推荐先配「完整功能版」，可直接在桌面新建、修改日程并双向同步手机</div>
           </div>
           <button id="btnCloseSyncGuide" class="icon-btn-sm" type="button"><i data-lucide="x" class="ic-sm"></i></button>
         </div>
 
-        <!-- 4 个场景来源卡片 -->
-        <div class="guide-source-grid">
-          <button class="guide-src-card active" type="button" data-guide-src="gcal">
-            <span class="gsrc-ic" style="background:rgba(37,99,235,0.12);color:#2563eb;">G</span>
-            <span class="gsrc-name">Google 日历</span>
-            <span class="gsrc-tag">推荐 · 免登录</span>
+        <!-- 顶层 2 档清晰对比：完整功能版（强烈推荐） vs 简单版（仅查看） -->
+        <div class="guide-tier-grid">
+          <button id="gTierFull" class="guide-tier-card active" type="button" data-guide-tier="full">
+            <div class="gtier-top">
+              <span class="gtier-badge rec">强烈推荐 · 最完整</span>
+              <span class="gtier-perm ok">✓ 有编辑权限</span>
+            </div>
+            <div class="gtier-title">完整功能版（Google API）</div>
+            <div class="gtier-sub">可在桌面直接新建 / 编辑 / 删除日程，实时双向同步 Google 日历与 Tasks 待办</div>
           </button>
-          <button class="guide-src-card" type="button" data-guide-src="icloud">
-            <span class="gsrc-ic" style="background:rgba(15,23,42,0.09);color:#0f172a;"></span>
-            <span class="gsrc-name">Apple 日历</span>
-            <span class="gsrc-tag">iPhone / Mac</span>
-          </button>
-          <button class="guide-src-card" type="button" data-guide-src="other">
-            <span class="gsrc-ic" style="background:rgba(249,115,22,0.13);color:#ea580c;">🔗</span>
-            <span class="gsrc-name">课表 / 其他</span>
-            <span class="gsrc-tag">飞书 / Outlook</span>
-          </button>
-          <button class="guide-src-card" type="button" data-guide-src="file">
-            <span class="gsrc-ic" style="background:rgba(124,58,237,0.12);color:#7c3aed;">📄</span>
-            <span class="gsrc-name">本地 .ics 文件</span>
-            <span class="gsrc-tag">导入后可编辑</span>
+
+          <button id="gTierSimple" class="guide-tier-card" type="button" data-guide-tier="simple">
+            <div class="gtier-top">
+              <span class="gtier-badge soft">30 秒免登录</span>
+              <span class="gtier-perm ro">仅查看 · 不可改回</span>
+            </div>
+            <div class="gtier-title">简单版（订阅链接 / .ics）</div>
+            <div class="gtier-sub">粘贴只读链接或导入课表文件，仅适合在桌面浏览日程，不能双向回写云端</div>
           </button>
         </div>
 
         <div class="modal-body guide-scroll-body">
-          <!-- 链接类统一面板（Google / Apple / 课表动态切换图文图解） -->
-          <div id="gPaneLink" class="guide-pane">
-            <!-- 可视化迷你界面图解 -->
-            <div id="guideDiagramCard" class="guide-diagram-card">
+          <!-- 面板 1：完整功能版（Google Calendar + Tasks 完整编辑权限） -->
+          <div id="gPaneFull" class="guide-pane">
+            <div class="guide-diagram-card full-accent">
               <div class="guide-steps-head">
-                <span id="guideDiagramTitle">跟着图解 3 步拿到 Google 日历链接</span>
-                <button id="btnOpenSourceSite" class="soft-link-btn" type="button">
-                  <i data-lucide="external-link" class="ic-xs"></i><span id="lblOpenSourceSite">打开 Google 日历设置</span>
+                <span>为什么推荐完整功能版？一次性配好，永久最舒服</span>
+                <button id="btnOpenGcloud" class="soft-link-btn" type="button">
+                  <i data-lucide="external-link" class="ic-xs"></i><span>打开 Google Cloud 控制台</span>
                 </button>
               </div>
-              <div id="guideVisualBox" class="guide-visual-box"></div>
-              <ol id="guideStepList" class="guide-ol"></ol>
+              <div class="guide-perm-compare">
+                <span class="gpc-item ok">✓ 桌面直接新建/修改/删除日程</span>
+                <span class="gpc-item ok">✓ 手机网页毫秒级双向同步</span>
+                <span class="gpc-item ok">✓ 完整同步 Google Tasks 待办</span>
+              </div>
+
+              <!-- 4 步迷你可视化图解 -->
+              <div class="guide-visual-box">
+                <div class="gvis-grid-4">
+                  <div class="gvis-col">
+                    <span class="gvis-step-badge">① 启用两个 API</span>
+                    <span class="gvis-muted">API 和服务 → 库</span>
+                    <span class="gvis-highlight">Calendar + Tasks API</span>
+                  </div>
+                  <div class="gvis-col">
+                    <span class="gvis-step-badge">② 同意屏幕</span>
+                    <span class="gvis-muted">选「外部」→ 测试用户</span>
+                    <span class="gvis-highlight">填自己的 Gmail 邮箱</span>
+                  </div>
+                  <div class="gvis-col">
+                    <span class="gvis-step-badge">③ 下载凭据</span>
+                    <span class="gvis-muted">凭据 → OAuth 客户端</span>
+                    <span class="gvis-highlight">选「桌面应用」下 JSON</span>
+                  </div>
+                  <div class="gvis-col">
+                    <span class="gvis-step-badge">④ 点下方导入</span>
+                    <span class="gvis-muted">本机加密保存</span>
+                    <span class="gvis-highlight">导入 JSON → 授权 ✓</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <!-- 剪贴板智能检测条 -->
-            <button id="btnPasteClipLink" class="clip-detect-bar hidden" type="button">
-              <span>✨ 检测到剪贴板里有一条日历链接，点此一键填入</span>
-            </button>
+            <!-- 完整版 2 步直达操作区 -->
+            <div class="guide-action-stack">
+              <div class="guide-step-row">
+                <div class="guide-step-info">
+                  <div class="guide-step-title">
+                    <span>第 1 步 · 导入 Google 桌面凭据 JSON</span>
+                    <span id="guideCredStatus" class="guide-status-pill">未导入</span>
+                  </div>
+                  <div class="guide-step-sub">选择刚从 Google Cloud 下载的 <code>client_secret_xxx.json</code> 文件（仅需一次）。</div>
+                </div>
+                <div class="guide-step-actions">
+                  <button id="btnGuideImportCreds" class="btn-secondary-xs" type="button">导入 JSON…</button>
+                </div>
+              </div>
 
-            <div class="guide-form">
-              <div class="guide-inline-fields">
-                <div class="field-group" style="flex:1.5;">
-                  <label class="field-label">第 3 步 · 粘贴日历链接</label>
-                  <input id="guideLinkUrl" class="field-input" type="text" placeholder="粘贴 https://.../basic.ics 或 webcal://..." />
+              <div class="guide-step-row">
+                <div class="guide-step-info">
+                  <div class="guide-step-title">
+                    <span>第 2 步 · 浏览器一键授权登录</span>
+                    <span id="guideConnStatus" class="guide-status-pill">未连接</span>
+                  </div>
+                  <div class="guide-step-sub">登录后即解锁完整编辑权限（凭据仅加密保存在你自己的电脑上）。</div>
                 </div>
-                <div class="field-group" style="flex:1;">
-                  <label class="field-label">日历名称（可改）</label>
-                  <input id="guideLinkName" class="field-input" type="text" value="Google 日历" placeholder="如：课表 / 工作" />
-                </div>
-              </div>
-              <div class="guide-color-row">
-                <span class="field-label">标记颜色</span>
-                <div id="guideLinkColors" class="guide-color-dots">
-                  <button type="button" class="swatch-dot active" data-gcol="#7c3aed" style="background:#7c3aed"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#2563eb" style="background:#2563eb"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#0ea5e9" style="background:#0ea5e9"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#16a34a" style="background:#16a34a"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#f59e0b" style="background:#f59e0b"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#ec4899" style="background:#ec4899"></button>
+                <div class="guide-step-actions">
+                  <button id="btnGuideLoginGoogle" class="btn-primary-xs" type="button">连接 Google</button>
                 </div>
               </div>
-              <button id="btnGuideSyncLink" class="btn-primary-md" type="button">一键同步到桌面（免登录）</button>
             </div>
           </div>
 
-          <!-- 本地 .ics 文件面板 -->
-          <div id="gPaneFile" class="guide-pane hidden">
-            <div class="guide-diagram-card">
-              <div class="guide-steps-head"><span>导入电脑上的 .ics 日历 / 课表文件</span></div>
-              <p class="guide-desc">适合从学校教务系统、WakeUp 课表、Apple 日历导出或邮件附件里拿到的 <code>.ics</code> 文件。导入后会保存在本机，可随时双击修改、改颜色或删除。</p>
+          <!-- 面板 2：简单版（仅查看订阅链接 / 本地 .ics 文件） -->
+          <div id="gPaneSimple" class="guide-pane hidden">
+            <div class="guide-ro-notice">
+              <strong>权限提示：</strong>简单版通过订阅链接导入的日历<strong>没有云端编辑权限</strong>（仅支持在桌面查看与定时刷新）；如果希望直接在桌面新建/修改并同步到手机，请切回左侧<strong>「完整功能版」</strong>。
             </div>
-            <div class="guide-form">
-              <div class="field-group">
-                <label class="field-label">导入后的日历名称（留空则自动使用文件名）</label>
-                <input id="guideFileName" class="field-input" type="text" placeholder="例如：秋季课表 / 考试安排" />
-              </div>
-              <div class="guide-color-row">
-                <span class="field-label">标记颜色</span>
-                <div id="guideFileColors" class="guide-color-dots">
-                  <button type="button" class="swatch-dot active" data-gcol="#6366f1" style="background:#6366f1"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#0ea5e9" style="background:#0ea5e9"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#16a34a" style="background:#16a34a"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#f59e0b" style="background:#f59e0b"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#ec4899" style="background:#ec4899"></button>
-                  <button type="button" class="swatch-dot" data-gcol="#e11d48" style="background:#e11d48"></button>
+
+            <div class="guide-sub-pills">
+              <button class="guide-sub-pill active" type="button" data-guide-src="gcal">Google 只读链接</button>
+              <button class="guide-sub-pill" type="button" data-guide-src="icloud">Apple / iCloud</button>
+              <button class="guide-sub-pill" type="button" data-guide-src="other">课表 / 飞书 / Outlook</button>
+              <button class="guide-sub-pill" type="button" data-guide-src="file">本地 .ics 文件</button>
+            </div>
+
+            <!-- 简单版：链接导入 -->
+            <div id="gPaneLink" class="guide-sub-pane">
+              <div class="guide-diagram-card">
+                <div class="guide-steps-head">
+                  <span id="guideDiagramTitle">Google 只读链接（仅查看，30 秒）</span>
+                  <button id="btnOpenSourceSite" class="soft-link-btn" type="button">
+                    <i data-lucide="external-link" class="ic-xs"></i><span id="lblOpenSourceSite">打开 Google 日历设置</span>
+                  </button>
                 </div>
+                <div id="guideVisualBox" class="guide-visual-box"></div>
+                <ol id="guideStepList" class="guide-ol"></ol>
               </div>
-              <button id="btnGuideImportFile" class="btn-primary-md" type="button">选择电脑上的 .ics 文件并导入…</button>
+
+              <button id="btnPasteClipLink" class="clip-detect-bar hidden" type="button">
+                <span>✨ 检测到剪贴板里有一条日历链接，点此一键填入</span>
+              </button>
+
+              <div class="guide-form">
+                <div class="guide-inline-fields">
+                  <div class="field-group" style="flex:1.5;">
+                    <label class="field-label">粘贴日历只读链接</label>
+                    <input id="guideLinkUrl" class="field-input" type="text" placeholder="粘贴 https://.../basic.ics 或 webcal://..." />
+                  </div>
+                  <div class="field-group" style="flex:1;">
+                    <label class="field-label">日历名称</label>
+                    <input id="guideLinkName" class="field-input" type="text" value="Google 日历" placeholder="如：课表 / 工作" />
+                  </div>
+                </div>
+                <div class="guide-color-row">
+                  <span class="field-label">标记颜色</span>
+                  <div id="guideLinkColors" class="guide-color-dots">
+                    <button type="button" class="swatch-dot active" data-gcol="#7c3aed" style="background:#7c3aed"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#2563eb" style="background:#2563eb"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#0ea5e9" style="background:#0ea5e9"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#16a34a" style="background:#16a34a"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#f59e0b" style="background:#f59e0b"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#ec4899" style="background:#ec4899"></button>
+                  </div>
+                </div>
+                <button id="btnGuideSyncLink" class="btn-primary-md" type="button">添加只读日历订阅（仅查看）</button>
+              </div>
+            </div>
+
+            <!-- 简单版：本地 .ics 文件 -->
+            <div id="gPaneFile" class="guide-sub-pane hidden">
+              <div class="guide-diagram-card">
+                <div class="guide-steps-head"><span>导入电脑上的 .ics 文件（保存为本机可编辑日历，不同步云端）</span></div>
+                <p class="guide-desc">适合学校教务系统、WakeUp 课表或邮件附件导出的 <code>.ics</code> 文件。导入后只保存在当前电脑本地。</p>
+              </div>
+              <div class="guide-form">
+                <div class="field-group">
+                  <label class="field-label">日历名称（留空则自动使用文件名）</label>
+                  <input id="guideFileName" class="field-input" type="text" placeholder="例如：秋季课表 / 考试安排" />
+                </div>
+                <div class="guide-color-row">
+                  <span class="field-label">标记颜色</span>
+                  <div id="guideFileColors" class="guide-color-dots">
+                    <button type="button" class="swatch-dot active" data-gcol="#6366f1" style="background:#6366f1"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#0ea5e9" style="background:#0ea5e9"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#16a34a" style="background:#16a34a"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#f59e0b" style="background:#f59e0b"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#ec4899" style="background:#ec4899"></button>
+                    <button type="button" class="swatch-dot" data-gcol="#e11d48" style="background:#e11d48"></button>
+                  </div>
+                </div>
+                <button id="btnGuideImportFile" class="btn-primary-md" type="button">选择电脑上的 .ics 文件并导入…</button>
+              </div>
             </div>
           </div>
 
-          <!-- 底部统一帮手栏：直达 GitHub 视频/图文教程 + 折叠进阶开发者双向同步 -->
+          <!-- 底部统一直达 GitHub 图文 / 视频教程 -->
           <div class="guide-help-footer">
             <button id="btnOpenGithubGuide" class="guide-video-btn" type="button">
-              <span>📺 还是没看懂？去 GitHub 看图文 / 视频教程 ↗</span>
+              <span>📺 跟着视频一步步配：打开 GitHub 完整版 Google 日历导入教程 ↗</span>
             </button>
-
-            <details id="guideAdvancedGoogle" class="guide-collapse">
-              <summary>进阶：配置 Google 开发者 JSON 开启双向写入 + Tasks</summary>
-              <div class="guide-adv-inner">
-                <div class="guide-step-row">
-                  <div class="guide-step-info">
-                    <div class="guide-step-title">
-                      <span>① 导入桌面凭据 JSON</span>
-                      <span id="guideCredStatus" class="guide-status-pill">未导入</span>
-                    </div>
-                    <div class="guide-step-sub">仅需在桌面新建/回写 Google 云端日程时使用。</div>
-                  </div>
-                  <div class="guide-step-actions">
-                    <button id="btnOpenGcloud" class="link-btn" type="button">控制台 ↗</button>
-                    <button id="btnGuideImportCreds" class="btn-secondary-xs" type="button">导入 JSON…</button>
-                  </div>
-                </div>
-                <div class="guide-step-row">
-                  <div class="guide-step-info">
-                    <div class="guide-step-title">
-                      <span>② 浏览器授权登录</span>
-                      <span id="guideConnStatus" class="guide-status-pill">未连接</span>
-                    </div>
-                    <div class="guide-step-sub">授权后支持 Google Calendar &amp; Tasks 双向读写。</div>
-                  </div>
-                  <div class="guide-step-actions">
-                    <button id="btnGuideLoginGoogle" class="btn-primary-xs" type="button">连接 Google</button>
-                  </div>
-                </div>
-              </div>
-            </details>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 {
   "name": "totosunny-mac",
   "productName": "TotoSunny",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "TotoSunny — 晴朗天气、智能日历与哈基米桌面伙伴 (macOS)",
   "main": "src/main.js",
   "private": true,

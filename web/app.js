@@ -514,14 +514,24 @@
     }
   }
 
-  function openSyncGuideModal(defaultSrc) {
+  function switchGuideTier(tier) {
+    const t = tier === 'simple' ? 'simple' : 'full';
+    document.querySelectorAll('[data-guide-tier]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.guideTier === t);
+    });
+    if ($('gPaneFull')) $('gPaneFull').classList.toggle('hidden', t !== 'full');
+    if ($('gPaneSimple')) $('gPaneSimple').classList.toggle('hidden', t !== 'simple');
+    if (t === 'simple') switchGuideSource(activeGuideSrc || 'gcal');
+    refreshIcons();
+  }
+
+  function openSyncGuideModal(defaultMode) {
     closeAllPopovers();
     updateGuideStatus();
-    const mapped = defaultSrc === 'link' ? 'gcal' : (defaultSrc === 'google' ? 'gcal' : (defaultSrc || 'gcal'));
-    switchGuideSource(mapped);
-    if (defaultSrc === 'google' && $('guideAdvancedGoogle')) {
-      $('guideAdvancedGoogle').open = true;
-    }
+    // 默认直接打开「完整功能版」（有编辑权限），仅当明确传 simple/file 时切到简单版
+    const tier = (defaultMode === 'simple' || defaultMode === 'file') ? 'simple' : 'full';
+    switchGuideTier(tier);
+    if (defaultMode === 'file') switchGuideSource('file');
     $('syncGuideModal').classList.add('open');
     refreshIcons();
   }
@@ -2417,9 +2427,9 @@
     $('optAutoExpand').onclick = () => updateSettingPatch({ autoExpandHeight: !state.settings.autoExpandHeight });
     $('optCellWeather').onclick = () => updateSettingPatch({ showCellWeather: !state.settings.showCellWeather });
     $('optStartup').onclick = () => updateSettingPatch({ startupEnabled: !state.settings.startupEnabled });
-    $('optOpenSyncGuide').onclick = () => openSyncGuideModal('link');
-    $('btnFooterSync').onclick = () => openSyncGuideModal(state.googleConnected ? 'google' : 'link');
-    $('btnBannerGuide').onclick = () => openSyncGuideModal('link');
+    $('optOpenSyncGuide').onclick = () => openSyncGuideModal('full');
+    $('btnFooterSync').onclick = () => openSyncGuideModal('full');
+    $('btnBannerGuide').onclick = () => openSyncGuideModal('full');
     $('btnBannerDismiss').onclick = () => {
       try { localStorage.setItem('totosunny_guide_dismissed_v1', '1'); } catch {}
       $('authBanner').classList.add('hidden');
@@ -2427,6 +2437,9 @@
     $('btnCloseSyncGuide').onclick = () => $('syncGuideModal').classList.remove('open');
     $('syncGuideModal').addEventListener('click', (e) => {
       if (e.target === $('syncGuideModal')) $('syncGuideModal').classList.remove('open');
+    });
+    document.querySelectorAll('[data-guide-tier]').forEach((btn) => {
+      btn.onclick = () => switchGuideTier(btn.dataset.guideTier);
     });
     document.querySelectorAll('[data-guide-src]').forEach((btn) => {
       btn.onclick = () => switchGuideSource(btn.dataset.guideSrc);
@@ -2486,7 +2499,7 @@
         showToast(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '一键同步到桌面（免登录）';
+        btn.textContent = '添加只读日历订阅（仅查看）';
       }
     };
     $('btnGuideImportFile').onclick = async () => {

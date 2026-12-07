@@ -3063,6 +3063,93 @@ body.theme-dark .guide-diagram-card { background: #141a3a; border-color: rgba(16
 body.theme-dark .guide-visual-box { background: #101530; border-color: rgba(167, 139, 250, 0.18); }
 body.theme-dark .gvis-col { background: #171d40; border-color: rgba(167, 139, 250, 0.14); }
 body.theme-dark .gvis-highlight { background: rgba(249, 115, 22, 0.22); color: #fed7aa; border-color: #fb923c; }
+/* ==================== 完整功能版 vs 简单版双档引导样式 ==================== */
+.guide-tier-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10px;
+  padding: 12px 16px 6px;
+  flex-shrink: 0;
+}
+.guide-tier-card {
+  text-align: left;
+  border: 1.5px solid var(--border-hairline);
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.16s ease;
+}
+.guide-tier-card:hover { border-color: rgba(249, 115, 22, 0.42); transform: translateY(-1px); }
+.guide-tier-card.active {
+  border-color: #f97316;
+  background: linear-gradient(150deg, #fffaf5 0%, #ffedd5 100%);
+  box-shadow: 0 6px 16px rgba(249, 115, 22, 0.15);
+}
+.gtier-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.gtier-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+}
+.gtier-badge.rec { background: #ea580c; color: #ffffff; }
+.gtier-badge.soft { background: rgba(148, 163, 184, 0.2); color: #475569; }
+.gtier-perm { font-size: 10px; font-weight: 700; }
+.gtier-perm.ok { color: #059669; }
+.gtier-perm.ro { color: #d97706; }
+.gtier-title { font-size: 13px; font-weight: 800; color: #0f172a; }
+.gtier-sub { font-size: 11px; line-height: 1.42; color: #475569; }
+
+.guide-diagram-card.full-accent {
+  border-color: rgba(249, 115, 22, 0.26);
+  background: linear-gradient(180deg, rgba(255, 247, 237, 0.72), rgba(248, 250, 252, 0.9));
+}
+.guide-perm-compare {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px;
+}
+.gpc-item.ok {
+  font-size: 10.5px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12); color: #047857;
+}
+.gvis-grid-4 {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+}
+.guide-action-stack { display: flex; flex-direction: column; gap: 8px; }
+.guide-ro-notice {
+  border-radius: 11px;
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  background: rgba(254, 243, 199, 0.6);
+  padding: 8px 11px;
+  font-size: 11.5px; line-height: 1.5; color: #92400e;
+  margin-bottom: 9px;
+}
+.guide-sub-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+.guide-sub-pill {
+  padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: #ffffff; color: #475569;
+  font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.guide-sub-pill.active {
+  border-color: #f97316; background: #fff7ed; color: #c2410c;
+}
+.guide-sub-pane { display: flex; flex-direction: column; gap: 8px; }
+
+body.theme-dark .guide-tier-card { background: #171d40; border-color: rgba(167, 139, 250, 0.2); }
+body.theme-dark .guide-tier-card.active { background: linear-gradient(150deg, #281e3f 0%, #3a212e 100%); border-color: #fb923c; }
+body.theme-dark .gtier-title { color: #f8fafc; }
+body.theme-dark .gtier-sub { color: #cbd5e1; }
+body.theme-dark .gtier-badge.soft { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; }
+body.theme-dark .gtier-perm.ok { color: #34d399; }
+body.theme-dark .gtier-perm.ro { color: #fbbf24; }
+body.theme-dark .guide-diagram-card.full-accent { background: rgba(249, 115, 22, 0.08); border-color: rgba(251, 146, 60, 0.28); }
+body.theme-dark .gpc-item.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+body.theme-dark .guide-ro-notice { background: rgba(245, 158, 11, 0.14); color: #fde68a; border-color: rgba(251, 191, 36, 0.28); }
+body.theme-dark .guide-sub-pill { background: #171d40; border-color: rgba(167, 139, 250, 0.2); color: #cbd5e1; }
+body.theme-dark .guide-sub-pill.active { background: rgba(249, 115, 22, 0.2); border-color: #fb923c; color: #fed7aa; }
+
 body.theme-dark .guide-video-btn { background: rgba(249, 115, 22, 0.16); color: #fdba74; border-color: rgba(251, 146, 60, 0.35); }
 
 

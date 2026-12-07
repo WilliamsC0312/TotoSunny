@@ -62,21 +62,33 @@
 
 ## 日历导入教程
 
-> 打开 TotoSunny，点击右下角 **「连接我的日历」**，按你平时使用的日历 30 秒即可完成免登录同步：
+TotoSunny 提供 **「完整功能版」** 和 **「简单版」** 两种日历连接方式，**强烈推荐直接配「完整功能版」**（只需一次性配置约 2 分钟，之后永久享有最舒服的完整体验）：
 
-### 1. Google 日历（推荐 · 30 秒免登录）
-1. 打开 [Google 日历设置](https://calendar.google.com/calendar/u/0/r/settings)，在左侧菜单点击你要同步的日历名称；
-2. 页面往下滑到 **「整合日历」**，复制 **「iCal 格式的秘密地址」**（以 `.ics` 结尾）；
-3. 切回 TotoSunny，弹窗会自动识别剪贴板链接（或手动粘贴），点击 **「一键同步到桌面」** 即可。
+| 模式 | 编辑权限 | 同步能力 | 适合谁 |
+| :--- | :--- | :--- | :--- |
+| **🏆 完整功能版（强烈推荐）** | **✓ 有完整编辑权限** | 桌面直接新建 / 修改 / 删除日程，实时双向同步手机与网页 Google 日历 + Google Tasks 待办 | **所有日常主力用户（最完整、最顺手）** |
+| **⚡ 简单版（免登录）** | **✗ 无云端编辑权限（仅查看）** | 通过 `.ics` / `webcal://` 订阅链接定时拉取只读日程，或导入一次性本地 `.ics` 课表文件 | 只想在桌面看一眼课表/日程、不需要同步修改的人 |
 
-### 2. Apple / iCloud 日历（iPhone & Mac 通用）
-1. 在 iPhone / Mac 的「日历」App 或 [iCloud 网页版](https://www.icloud.com/calendar/) 中，点击日历右侧的 **ⓘ** 图标；
-2. 打开 **「公共日历」** 开关，复制生成的 `webcal://` 共享链接；
-3. 粘贴到 TotoSunny 中点击同步，后续新增或修改的日程都会自动更新。
+---
 
-### 3. 学校课表 / 飞书 / Outlook / 本地 `.ics` 文件
-- **有订阅链接**：复制 `https://...ics` 或 `webcal://` 链接粘贴即可；
-- **只有 `.ics` 文件**（如教务系统或 WakeUp 导出的课表文件）：在向导顶部选择 **「本地 .ics 文件」** 导入，导入后可在桌面自由双击编辑、改色或删除。
+### 方式一：完整功能版 · Google API 双向读写（强烈推荐）
+
+> 一次性获取你自己的 Google 桌面应用凭据（全程免费、数据仅存于你本地电脑加密存储）：
+
+1. **创建项目并启用 API**：打开 [Google Cloud Console](https://console.cloud.google.com/apis/library)，新建一个项目（例如 `TotoSunny`），在「API 和服务 → 库」中依次搜索并点击 **启用**：
+   - **Google Calendar API**
+   - **Google Tasks API**
+2. **配置 OAuth 同意屏幕**：进入左侧「OAuth 同意屏幕（Google Auth Platform → 受众）」，用户类型选 **「外部 (External)」**，在 **「测试用户 (Test users)」** 里把你自己的 Gmail 邮箱添加进去并保存。
+3. **创建桌面凭据并下载 JSON**：进入 [凭据页面](https://console.cloud.google.com/apis/credentials) → 点顶部 **「+ 创建凭据 → OAuth 客户端 ID」** → 应用类型选 **「桌面应用 (Desktop app)」** → 创建后点击 **「下载 JSON」**。
+4. **在 TotoSunny 一键导入授权**：打开 TotoSunny 右下角 **「连接我的日历」** → 在默认的 **「完整功能版」** 里点 **「导入 JSON…」** 选中刚下载的文件 → 点 **「连接 Google」** 在浏览器完成授权，即可享受完整读写与 Tasks 同步！
+
+---
+
+### 方式二：简单版 · 免登录只读链接 / 本地 `.ics` 文件（仅查看）
+
+- **Google 只读链接（不可改回 Google）**：打开 [Google 日历设置](https://calendar.google.com/calendar/u/0/r/settings) → 左侧选中日历 → 下滑到「整合日历」复制「iCal 格式的秘密地址」→ 在 TotoSunny「简单版」粘贴。
+- **Apple / iCloud 日历（仅查看）**：在 iPhone / Mac 日历点日历右侧 **ⓘ** → 开启「公共日历」复制 `webcal://` 链接粘贴。
+- **本地 `.ics` 课表文件**：切到「简单版 → 本地 `.ics` 文件」导入（导入后仅保存在本机，不同步云端）。
 
 ---
 
