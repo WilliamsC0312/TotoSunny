@@ -2,8 +2,8 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-// 提供与 Windows WebView2 100% 兼容的 window.chrome.webview 桥接，
-// 让 web/ 目录零改动同时运行在 Windows 和 macOS 上。
+// 通过独立全局变量 window.totosunnyHost 桥接 Electron 主进程，
+// 避免与 Chromium 内置只读的 window.chrome 属性冲突。
 const listeners = new Set();
 
 ipcRenderer.on('totosunny:message', (_event, data) => {
@@ -17,20 +17,18 @@ ipcRenderer.on('totosunny:message', (_event, data) => {
   }
 });
 
-contextBridge.exposeInMainWorld('chrome', {
-  webview: {
-    postMessage(msg) {
-      ipcRenderer.send('totosunny:rpc', msg);
-    },
-    addEventListener(type, fn) {
-      if (type === 'message' && typeof fn === 'function') {
-        listeners.add(fn);
-      }
-    },
-    removeEventListener(type, fn) {
-      if (type === 'message' && typeof fn === 'function') {
-        listeners.delete(fn);
-      }
+contextBridge.exposeInMainWorld('totosunnyHost', {
+  postMessage(msg) {
+    ipcRenderer.send('totosunny:rpc', msg);
+  },
+  addEventListener(type, fn) {
+    if (type === 'message' && typeof fn === 'function') {
+      listeners.add(fn);
+    }
+  },
+  removeEventListener(type, fn) {
+    if (type === 'message' && typeof fn === 'function') {
+      listeners.delete(fn);
     }
   }
 });

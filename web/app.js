@@ -3,7 +3,8 @@
 
   const Mascot = window.GeminiMascot;
 
-  // ==================== C# WebView2 RPC 桥 ====================
+  // ==================== 跨平台宿主 RPC 桥（Windows WebView2 + macOS Electron） ====================
+  const hostBridge = window.totosunnyHost || (window.chrome && window.chrome.webview) || null;
   const pendingRpc = new Map();
   let rpcSeq = 0;
 
@@ -11,16 +12,16 @@
     return new Promise((resolve, reject) => {
       const id = 'rpc_' + (++rpcSeq);
       pendingRpc.set(id, { resolve, reject });
-      if (window.chrome && window.chrome.webview) {
-        window.chrome.webview.postMessage({ id, action, payload: payload || {} });
+      if (hostBridge && typeof hostBridge.postMessage === 'function') {
+        hostBridge.postMessage({ id, action, payload: payload || {} });
       } else {
-        reject(new Error('WebView2 host unavailable'));
+        reject(new Error('应用宿主通道未就绪'));
       }
     });
   }
 
-  if (window.chrome && window.chrome.webview) {
-    window.chrome.webview.addEventListener('message', (evt) => {
+  if (hostBridge && typeof hostBridge.addEventListener === 'function') {
+    hostBridge.addEventListener('message', (evt) => {
       const msg = evt.data;
       if (!msg) return;
       if (msg.type === 'response' && msg.id && pendingRpc.has(msg.id)) {
