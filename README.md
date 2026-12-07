@@ -73,6 +73,10 @@ TotoSunny 提供 **「完整功能版」** 和 **「简单版」** 两种日历�
 
 ### 方式一：完整功能版 · Google API 双向读写（强烈推荐）
 
+<div align="center">
+  <img src="docs/google-calendar-guide.png" width="96%" alt="TotoSunny Google 日历完整功能版 4 步图解指南" />
+</div>
+
 > 一次性获取你自己的 Google 桌面应用凭据（全程免费、数据仅存于你本地电脑加密存储）：
 
 1. **创建项目并启用 API**：打开 [Google Cloud Console](https://console.cloud.google.com/apis/library)，新建一个项目（例如 `TotoSunny`），在「API 和服务 → 库」中依次搜索并点击 **启用**：

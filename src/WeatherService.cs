@@ -104,7 +104,7 @@ namespace TotoSunny
             var combined = new List<Dictionary<string, object>>();
             var seen = new HashSet<string>();
 
-            // 1. 优先使用 OpenStreetMap Nominatim：支持完整中文省市区县地址与全球地标（如“中国江苏省南通市启东市”）
+            // 1. 优先使用 OpenStreetMap Nominatim：支持完整中文省市区县地址与全球地标（如“中国上海市浦东新区”）
             try
             {
                 var osmResults = await QueryNominatimAsync(q);

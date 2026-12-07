@@ -17,7 +17,7 @@
 无需拥有 Mac 电脑、也无需购买 \$99/年 Apple 开发者账号：
 
 1. 在 GitHub 上新建一个公开仓库（例如 `你的用户名/TotoSunny`）。
-2. 把 `C:\Users\WilliamsC\Documents\Codex\TotoSunny` 目录下的代码上传到这个仓库（已配好 `.gitignore`，不会上传个人日志或临时构建文件）。
+2. 把本地 `TotoSunny` 项目目录下的代码上传到这个仓库（已配好 `.gitignore`，不会上传个人日志或临时构建文件）。
 3. 在 GitHub 仓库页面打一个标签 `v1.0.0`（或点 **Actions → Release TotoSunny (Windows + macOS) → Run workflow** 填 `1.0.0`）。
 4. 约 3 分钟后，GitHub **Releases** 页面会自动生成三个成品安装包：
    - `TotoSunny-Setup.exe`（Windows，支持后续软件内一键自动升级）
