@@ -157,6 +157,9 @@
             <span class="sync-dot"></span>
             <span id="footerSyncInfo">准备同步…</span>
           </button>
+          <button id="btnFooterVersion" class="ver-footer-pill" type="button" title="点击检查新版本">
+            <span id="footerVerText">v1.0.2</span>
+          </button>
         </div>
       </section>
     </main>
@@ -512,63 +515,74 @@
       </div>
     </div>
 
-    <!-- ==================== 零门槛日历连接与导入向导 ==================== -->
+    <!-- ==================== 场景化图文日历导入向导 ==================== -->
     <div id="syncGuideModal" class="modal-backdrop">
       <div class="modal-box sync-guide-box">
         <div class="modal-head">
           <div>
-            <div class="modal-title">连接我的日历</div>
-            <div class="modal-sub">无需复杂配置：选最顺手的一种方式，30 秒把你的日程搬上桌面</div>
+            <div class="modal-title">把你的日程同步到桌面</div>
+            <div class="modal-sub">先选你平时常用的日历，跟着图解 30 秒就能连上</div>
           </div>
           <button id="btnCloseSyncGuide" class="icon-btn-sm" type="button"><i data-lucide="x" class="ic-sm"></i></button>
         </div>
 
-        <div class="guide-tabs">
-          <button id="gTabLink" class="guide-tab active" type="button" data-guide-tab="link">
-            <span class="guide-badge">推荐 · 免登录</span>
-            <span class="guide-tab-title">粘贴日历链接</span>
-            <span class="guide-tab-sub">Google / iCloud / 课表</span>
+        <!-- 4 个场景来源卡片 -->
+        <div class="guide-source-grid">
+          <button class="guide-src-card active" type="button" data-guide-src="gcal">
+            <span class="gsrc-ic" style="background:rgba(37,99,235,0.12);color:#2563eb;">G</span>
+            <span class="gsrc-name">Google 日历</span>
+            <span class="gsrc-tag">推荐 · 免登录</span>
           </button>
-          <button id="gTabFile" class="guide-tab" type="button" data-guide-tab="file">
-            <span class="guide-badge soft">可自由编辑</span>
-            <span class="guide-tab-title">导入 .ics 文件</span>
-            <span class="guide-tab-sub">本地课表 / 导出备份</span>
+          <button class="guide-src-card" type="button" data-guide-src="icloud">
+            <span class="gsrc-ic" style="background:rgba(15,23,42,0.09);color:#0f172a;"></span>
+            <span class="gsrc-name">Apple 日历</span>
+            <span class="gsrc-tag">iPhone / Mac</span>
           </button>
-          <button id="gTabGoogle" class="guide-tab" type="button" data-guide-tab="google">
-            <span class="guide-badge soft">进阶 · 双向</span>
-            <span class="guide-tab-title">Google 账号</span>
-            <span class="guide-tab-sub">双向读写 + Tasks</span>
+          <button class="guide-src-card" type="button" data-guide-src="other">
+            <span class="gsrc-ic" style="background:rgba(249,115,22,0.13);color:#ea580c;">🔗</span>
+            <span class="gsrc-name">课表 / 其他</span>
+            <span class="gsrc-tag">飞书 / Outlook</span>
+          </button>
+          <button class="guide-src-card" type="button" data-guide-src="file">
+            <span class="gsrc-ic" style="background:rgba(124,58,237,0.12);color:#7c3aed;">📄</span>
+            <span class="gsrc-name">本地 .ics 文件</span>
+            <span class="gsrc-tag">导入后可编辑</span>
           </button>
         </div>
 
-        <div class="modal-body">
-          <!-- 方式 1：免登录粘贴 iCal 秘密链接 -->
+        <div class="modal-body guide-scroll-body">
+          <!-- 链接类统一面板（Google / Apple / 课表动态切换图文图解） -->
           <div id="gPaneLink" class="guide-pane">
-            <div class="guide-steps-card">
+            <!-- 可视化迷你界面图解 -->
+            <div id="guideDiagramCard" class="guide-diagram-card">
               <div class="guide-steps-head">
-                <span>如何 30 秒拿到 Google 日历免登录链接？</span>
-                <button id="btnOpenGcalSettings" class="soft-link-btn" type="button">
-                  <i data-lucide="external-link" class="ic-xs"></i><span>打开 Google 日历设置</span>
+                <span id="guideDiagramTitle">跟着图解 3 步拿到 Google 日历链接</span>
+                <button id="btnOpenSourceSite" class="soft-link-btn" type="button">
+                  <i data-lucide="external-link" class="ic-xs"></i><span id="lblOpenSourceSite">打开 Google 日历设置</span>
                 </button>
               </div>
-              <ol class="guide-ol">
-                <li>点右上角打开 <strong>Google 日历设置</strong>，在左侧选你要同步的日历；</li>
-                <li>往下滑找到<strong>「整合日历」→「iCal 格式的秘密地址」</strong>，点右侧复制（苹果 iCloud 直接复制共享链接 <code>webcal://</code> 即可）；</li>
-                <li>把链接粘贴到下方，点<strong>「立即同步」</strong>，以后开机自动更新，全程无需登录！</li>
-              </ol>
+              <div id="guideVisualBox" class="guide-visual-box"></div>
+              <ol id="guideStepList" class="guide-ol"></ol>
             </div>
 
+            <!-- 剪贴板智能检测条 -->
+            <button id="btnPasteClipLink" class="clip-detect-bar hidden" type="button">
+              <span>✨ 检测到剪贴板里有一条日历链接，点此一键填入</span>
+            </button>
+
             <div class="guide-form">
-              <div class="field-group">
-                <label class="field-label">给这个日历起个名字</label>
-                <input id="guideLinkName" class="field-input" type="text" value="我的 Google 日历" placeholder="例如：Google 日历 / 学校课表 / iCloud" />
-              </div>
-              <div class="field-group">
-                <label class="field-label">粘贴 iCal / .ics 链接</label>
-                <input id="guideLinkUrl" class="field-input" type="text" placeholder="粘贴 https://calendar.google.com/.../basic.ics 或 webcal://..." />
+              <div class="guide-inline-fields">
+                <div class="field-group" style="flex:1.5;">
+                  <label class="field-label">第 3 步 · 粘贴日历链接</label>
+                  <input id="guideLinkUrl" class="field-input" type="text" placeholder="粘贴 https://.../basic.ics 或 webcal://..." />
+                </div>
+                <div class="field-group" style="flex:1;">
+                  <label class="field-label">日历名称（可改）</label>
+                  <input id="guideLinkName" class="field-input" type="text" value="Google 日历" placeholder="如：课表 / 工作" />
+                </div>
               </div>
               <div class="guide-color-row">
-                <span class="field-label">日历颜色</span>
+                <span class="field-label">标记颜色</span>
                 <div id="guideLinkColors" class="guide-color-dots">
                   <button type="button" class="swatch-dot active" data-gcol="#7c3aed" style="background:#7c3aed"></button>
                   <button type="button" class="swatch-dot" data-gcol="#2563eb" style="background:#2563eb"></button>
@@ -578,23 +592,23 @@
                   <button type="button" class="swatch-dot" data-gcol="#ec4899" style="background:#ec4899"></button>
                 </div>
               </div>
-              <button id="btnGuideSyncLink" class="btn-primary-md" type="button">立即免登录同步到桌面</button>
+              <button id="btnGuideSyncLink" class="btn-primary-md" type="button">一键同步到桌面（免登录）</button>
             </div>
           </div>
 
-          <!-- 方式 2：导入本地 .ics 文件 -->
+          <!-- 本地 .ics 文件面板 -->
           <div id="gPaneFile" class="guide-pane hidden">
-            <div class="guide-steps-card">
-              <div class="guide-steps-head"><span>导入本地 .ics 日历文件（导入后可自由编辑）</span></div>
-              <p class="guide-desc">适合从学校教务系统、Google 日历「导出」、苹果日历或邮件里拿到的 <code>.ics</code> 文件。导入后会保存为本地日历，之后可以随时双击修改、改颜色或删除。</p>
+            <div class="guide-diagram-card">
+              <div class="guide-steps-head"><span>导入电脑上的 .ics 日历 / 课表文件</span></div>
+              <p class="guide-desc">适合从学校教务系统、WakeUp 课表、Apple 日历导出或邮件附件里拿到的 <code>.ics</code> 文件。导入后会保存在本机，可随时双击修改、改颜色或删除。</p>
             </div>
             <div class="guide-form">
               <div class="field-group">
-                <label class="field-label">导入后的日历名称（可留空，自动用文件名）</label>
+                <label class="field-label">导入后的日历名称（留空则自动使用文件名）</label>
                 <input id="guideFileName" class="field-input" type="text" placeholder="例如：秋季课表 / 考试安排" />
               </div>
               <div class="guide-color-row">
-                <span class="field-label">日历颜色</span>
+                <span class="field-label">标记颜色</span>
                 <div id="guideFileColors" class="guide-color-dots">
                   <button type="button" class="swatch-dot active" data-gcol="#6366f1" style="background:#6366f1"></button>
                   <button type="button" class="swatch-dot" data-gcol="#0ea5e9" style="background:#0ea5e9"></button>
@@ -608,47 +622,41 @@
             </div>
           </div>
 
-          <!-- 方式 3：进阶 Google 账号双向读写 -->
-          <div id="gPaneGoogle" class="guide-pane hidden">
-            <div class="guide-tip-box">
-              <strong>提示：</strong>如果只是想在桌面看 Google 日历，用第 1 种<strong>「粘贴日历链接」</strong>更简单且免登录；只有需要在桌面直接<strong>新建 / 修改</strong>并实时回写 Google 云端和 Tasks 时，才需要完成下面 2 步。
-            </div>
+          <!-- 底部统一帮手栏：直达 GitHub 视频/图文教程 + 折叠进阶开发者双向同步 -->
+          <div class="guide-help-footer">
+            <button id="btnOpenGithubGuide" class="guide-video-btn" type="button">
+              <span>📺 还是没看懂？去 GitHub 看图文 / 视频教程 ↗</span>
+            </button>
 
-            <div class="guide-step-row">
-              <div class="guide-step-info">
-                <div class="guide-step-title">
-                  <span>第 1 步 · 导入桌面凭据文件</span>
-                  <span id="guideCredStatus" class="guide-status-pill">未导入</span>
+            <details id="guideAdvancedGoogle" class="guide-collapse">
+              <summary>进阶：配置 Google 开发者 JSON 开启双向写入 + Tasks</summary>
+              <div class="guide-adv-inner">
+                <div class="guide-step-row">
+                  <div class="guide-step-info">
+                    <div class="guide-step-title">
+                      <span>① 导入桌面凭据 JSON</span>
+                      <span id="guideCredStatus" class="guide-status-pill">未导入</span>
+                    </div>
+                    <div class="guide-step-sub">仅需在桌面新建/回写 Google 云端日程时使用。</div>
+                  </div>
+                  <div class="guide-step-actions">
+                    <button id="btnOpenGcloud" class="link-btn" type="button">控制台 ↗</button>
+                    <button id="btnGuideImportCreds" class="btn-secondary-xs" type="button">导入 JSON…</button>
+                  </div>
                 </div>
-                <div class="guide-step-sub">从 Google Cloud 创建桌面端 OAuth 客户端后下载的 JSON 文件（仅需一次）。</div>
-              </div>
-              <div class="guide-step-actions">
-                <button id="btnOpenGcloud" class="link-btn" type="button">去获取 ↗</button>
-                <button id="btnGuideImportCreds" class="btn-secondary-xs" type="button">导入 JSON…</button>
-              </div>
-            </div>
-
-            <div class="guide-step-row">
-              <div class="guide-step-info">
-                <div class="guide-step-title">
-                  <span>第 2 步 · 浏览器一键授权登录</span>
-                  <span id="guideConnStatus" class="guide-status-pill">未连接</span>
+                <div class="guide-step-row">
+                  <div class="guide-step-info">
+                    <div class="guide-step-title">
+                      <span>② 浏览器授权登录</span>
+                      <span id="guideConnStatus" class="guide-status-pill">未连接</span>
+                    </div>
+                    <div class="guide-step-sub">授权后支持 Google Calendar &amp; Tasks 双向读写。</div>
+                  </div>
+                  <div class="guide-step-actions">
+                    <button id="btnGuideLoginGoogle" class="btn-primary-xs" type="button">连接 Google</button>
+                  </div>
                 </div>
-                <div class="guide-step-sub">登录你的 Google 账号，授权日历与 Tasks 双向同步（凭据用系统 DPAPI 本地加密保存）。</div>
               </div>
-              <div class="guide-step-actions">
-                <button id="btnGuideLoginGoogle" class="btn-primary-xs" type="button">连接 Google</button>
-              </div>
-            </div>
-
-            <details class="guide-collapse">
-              <summary>展开查看 Google 凭据 JSON 4 步极简获取指引</summary>
-              <ol class="guide-ol">
-                <li>打开 <strong>Google Cloud Console</strong> 新建项目，在「API 和服务 → 库」中启用 <strong>Google Calendar API</strong> 与 <strong>Google Tasks API</strong>；</li>
-                <li>进入「OAuth 同意屏幕」选「外部」，把自己的 Gmail 邮箱加入「测试用户」；</li>
-                <li>进入「凭据 → 创建凭据 → OAuth 客户端 ID」，应用类型选<strong>「桌面应用」</strong>；</li>
-                <li>下载生成的 JSON 文件，点上方<strong>「导入 JSON…」</strong>即可。</li>
-              </ol>
             </details>
           </div>
         </div>

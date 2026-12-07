@@ -388,19 +388,140 @@
     }
   }
 
-  function switchGuideTab(tab) {
-    ['link', 'file', 'google'].forEach((k) => {
-      const btn = document.querySelector(`[data-guide-tab="${k}"]`);
-      const pane = $('gPane' + k.charAt(0).toUpperCase() + k.slice(1));
-      if (btn) btn.classList.toggle('active', k === tab);
-      if (pane) pane.classList.toggle('hidden', k !== tab);
+  const GUIDE_SOURCES = {
+    gcal: {
+      title: '跟着图解 3 步拿到 Google 日历链接（免登录）',
+      siteLabel: '打开 Google 日历设置',
+      siteUrl: 'https://calendar.google.com/calendar/u/0/r/settings',
+      defaultName: 'Google 日历',
+      placeholder: '粘贴 https://calendar.google.com/.../basic.ics',
+      diagram: `
+        <div class="gvis-row">
+          <div class="gvis-col">
+            <span class="gvis-step-badge">① 左侧栏</span>
+            <span class="gvis-muted">我的日历设置</span>
+            <span class="gvis-highlight">选中你的主日历</span>
+          </div>
+          <div class="gvis-arrow">→</div>
+          <div class="gvis-col" style="flex:1.45;">
+            <span class="gvis-step-badge">② 滑到底部「整合日历」</span>
+            <span class="gvis-muted">公开网址…</span>
+            <span class="gvis-highlight">复制「iCal 格式的秘密地址」📋</span>
+          </div>
+        </div>`,
+      steps: [
+        '点右上角打开 <strong>Google 日历设置</strong>，在页面左侧点一下你的日历名；',
+        '往下滑找到<strong>「整合日历」→「iCal 格式的秘密地址」</strong>，点右侧复制；',
+        '回到这里粘贴到下方输入框，点<strong>「一键同步到桌面」</strong>即可！'
+      ]
+    },
+    icloud: {
+      title: '跟着图解 3 步同步 Apple / iCloud 日历',
+      siteLabel: '打开 iCloud 日历网页',
+      siteUrl: 'https://www.icloud.com/calendar/',
+      defaultName: 'Apple 日历',
+      placeholder: '粘贴 webcal://p...-caldav.icloud.com/...',
+      diagram: `
+        <div class="gvis-row">
+          <div class="gvis-col">
+            <span class="gvis-step-badge">① iPhone / Mac 日历</span>
+            <span class="gvis-muted">打开日历列表</span>
+            <span class="gvis-highlight">点日历右侧 ⓘ 图标</span>
+          </div>
+          <div class="gvis-arrow">→</div>
+          <div class="gvis-col" style="flex:1.45;">
+            <span class="gvis-step-badge">② 开启共享链接</span>
+            <span class="gvis-muted">打开「公共日历」开关</span>
+            <span class="gvis-highlight">点「共享链接 / 拷贝」webcal:// 📋</span>
+          </div>
+        </div>`,
+      steps: [
+        '在 iPhone / Mac「日历」App 或 iCloud 网页里，点开对应日历右侧的 <strong>ⓘ</strong> 图标；',
+        '打开<strong>「公共日历」</strong>开关，复制生成的 <code>webcal://</code> 链接；',
+        '回到下方粘贴并点<strong>「一键同步到桌面」</strong>，以后会自动同步最新日程！'
+      ]
+    },
+    other: {
+      title: '同步学校课表 / 飞书 / Outlook 订阅链接',
+      siteLabel: '看 GitHub 详细图解',
+      siteUrl: 'https://github.com/WilliamsC0312/TotoSunny#日历导入教程',
+      defaultName: '我的课表',
+      placeholder: '粘贴 https://...ics 或 webcal://...',
+      diagram: `
+        <div class="gvis-row">
+          <div class="gvis-col">
+            <span class="gvis-step-badge">① 课表 / 邮箱</span>
+            <span class="gvis-highlight">导出 / 订阅日历 (ICS)</span>
+          </div>
+          <div class="gvis-arrow">→</div>
+          <div class="gvis-col" style="flex:1.45;">
+            <span class="gvis-step-badge">② 复制订阅网址</span>
+            <span class="gvis-highlight">https://...ics 或 webcal:// 📋</span>
+          </div>
+        </div>`,
+      steps: [
+        '在学校教务系统 / WakeUp 课表 / 飞书 / Outlook 中找到<strong>「日历订阅 / 导出 ICS 链接」</strong>；',
+        '复制以 <code>https://</code> 或 <code>webcal://</code> 开头的订阅地址；',
+        '粘贴到下方并点<strong>「一键同步到桌面」</strong>（若是下载到本地的 <code>.ics</code> 文件，请点上方第 4 张卡片）。'
+      ]
+    }
+  };
+  let activeGuideSrc = 'gcal';
+  let detectedClipUrl = '';
+
+  function switchGuideSource(src) {
+    activeGuideSrc = src || 'gcal';
+    document.querySelectorAll('[data-guide-src]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.guideSrc === activeGuideSrc);
     });
+    const isFile = activeGuideSrc === 'file';
+    const paneLink = $('gPaneLink');
+    const paneFile = $('gPaneFile');
+    if (paneLink) paneLink.classList.toggle('hidden', isFile);
+    if (paneFile) paneFile.classList.toggle('hidden', !isFile);
+    if (!isFile) {
+      const cfg = GUIDE_SOURCES[activeGuideSrc] || GUIDE_SOURCES.gcal;
+      if ($('guideDiagramTitle')) $('guideDiagramTitle').textContent = cfg.title;
+      if ($('lblOpenSourceSite')) $('lblOpenSourceSite').textContent = cfg.siteLabel;
+      if ($('guideVisualBox')) $('guideVisualBox').innerHTML = cfg.diagram;
+      if ($('guideStepList')) $('guideStepList').innerHTML = cfg.steps.map((s) => `<li>${s}</li>`).join('');
+      if ($('guideLinkUrl')) $('guideLinkUrl').placeholder = cfg.placeholder;
+      const nameInput = $('guideLinkName');
+      if (nameInput && (!nameInput.value.trim() || ['Google 日历', 'Apple 日历', '我的课表', '我的 Google 日历'].includes(nameInput.value.trim()))) {
+        nameInput.value = cfg.defaultName;
+      }
+      probeClipboardForIcs();
+    }
+    refreshIcons();
   }
 
-  function openSyncGuideModal(defaultTab) {
+  async function probeClipboardForIcs() {
+    const bar = $('btnPasteClipLink');
+    if (!bar) return;
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) { bar.classList.add('hidden'); return; }
+      const txt = (await navigator.clipboard.readText() || '').trim();
+      const looksLikeIcs = /^(https?:\/\/|webcal:\/\/).+/i.test(txt) && (/\.ics(\?|$)/i.test(txt) || /calendar|ical|webcal/i.test(txt));
+      if (looksLikeIcs && $('guideLinkUrl') && $('guideLinkUrl').value.trim() !== txt) {
+        detectedClipUrl = txt;
+        bar.classList.remove('hidden');
+      } else {
+        detectedClipUrl = '';
+        bar.classList.add('hidden');
+      }
+    } catch {
+      bar.classList.add('hidden');
+    }
+  }
+
+  function openSyncGuideModal(defaultSrc) {
     closeAllPopovers();
     updateGuideStatus();
-    switchGuideTab(defaultTab || 'link');
+    const mapped = defaultSrc === 'link' ? 'gcal' : (defaultSrc === 'google' ? 'gcal' : (defaultSrc || 'gcal'));
+    switchGuideSource(mapped);
+    if (defaultSrc === 'google' && $('guideAdvancedGoogle')) {
+      $('guideAdvancedGoogle').open = true;
+    }
     $('syncGuideModal').classList.add('open');
     refreshIcons();
   }
@@ -2307,9 +2428,31 @@
     $('syncGuideModal').addEventListener('click', (e) => {
       if (e.target === $('syncGuideModal')) $('syncGuideModal').classList.remove('open');
     });
-    document.querySelectorAll('[data-guide-tab]').forEach((btn) => {
-      btn.onclick = () => switchGuideTab(btn.dataset.guideTab);
+    document.querySelectorAll('[data-guide-src]').forEach((btn) => {
+      btn.onclick = () => switchGuideSource(btn.dataset.guideSrc);
     });
+    if ($('btnOpenSourceSite')) {
+      $('btnOpenSourceSite').onclick = () => {
+        const cfg = GUIDE_SOURCES[activeGuideSrc] || GUIDE_SOURCES.gcal;
+        rpc('openUrl', { url: cfg.siteUrl });
+      };
+    }
+    if ($('btnOpenGithubGuide')) {
+      $('btnOpenGithubGuide').onclick = () => rpc('openUrl', { url: 'https://github.com/WilliamsC0312/TotoSunny#日历导入教程' });
+    }
+    if ($('btnPasteClipLink')) {
+      $('btnPasteClipLink').onclick = () => {
+        if (detectedClipUrl && $('guideLinkUrl')) {
+          $('guideLinkUrl').value = detectedClipUrl;
+          $('btnPasteClipLink').classList.add('hidden');
+          showToast('已一键填入剪贴板中的日历链接 ✓');
+        }
+      };
+    }
+    window.addEventListener('focus', () => {
+      if ($('syncGuideModal') && $('syncGuideModal').classList.contains('open')) probeClipboardForIcs();
+    });
+    if ($('btnFooterVersion')) $('btnFooterVersion').onclick = () => openUpdateModal(true);
     $('guideLinkColors').addEventListener('click', (e) => {
       const d = e.target.closest('[data-gcol]');
       if (!d) return;
@@ -2322,7 +2465,6 @@
       guideFileColor = d.dataset.gcol;
       $('guideFileColors').querySelectorAll('[data-gcol]').forEach((x) => x.classList.toggle('active', x === d));
     });
-    $('btnOpenGcalSettings').onclick = () => rpc('openUrl', { url: 'https://calendar.google.com/calendar/u/0/r/settings' });
     $('btnOpenGcloud').onclick = () => rpc('openUrl', { url: 'https://console.cloud.google.com/apis/credentials' });
     $('btnGuideSyncLink').onclick = async () => {
       const name = $('guideLinkName').value.trim() || '我的日历';
@@ -2344,7 +2486,7 @@
         showToast(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '立即免登录同步到桌面';
+        btn.textContent = '一键同步到桌面（免登录）';
       }
     };
     $('btnGuideImportFile').onclick = async () => {
@@ -2567,17 +2709,20 @@
   function updateVersionBadges() {
     const lbl = $('lblAppVersion');
     const dot = $('settingsUpdateDot');
+    const fPill = $('btnFooterVersion');
+    const fTxt = $('footerVerText');
     const info = state.updateInfo;
+    const hasNew = !!(info && info.hasUpdate && info.latestVersion);
     if (lbl) {
-      if (info && info.hasUpdate && info.latestVersion) {
-        lbl.textContent = '新版 v' + info.latestVersion;
-        lbl.classList.add('has-new');
-      } else {
-        lbl.textContent = 'v' + (state.appVersion || '1.0.0');
-        lbl.classList.remove('has-new');
-      }
+      lbl.textContent = hasNew ? ('新版 v' + info.latestVersion) : ('v' + (state.appVersion || '1.0.2'));
+      lbl.classList.toggle('has-new', hasNew);
     }
-    if (dot) dot.classList.toggle('hidden', !(info && info.hasUpdate));
+    if (fTxt) fTxt.textContent = hasNew ? ('↑ 更新 v' + info.latestVersion) : ('v' + (state.appVersion || '1.0.2'));
+    if (fPill) {
+      fPill.classList.toggle('has-new', hasNew);
+      fPill.title = hasNew ? `发现新版本 v${info.latestVersion}，点击立即更新` : '当前版本，点击检查更新';
+    }
+    if (dot) dot.classList.toggle('hidden', !hasNew);
   }
 
   function renderUpdateModalState(info, errMsg) {
@@ -2591,11 +2736,15 @@
 
     if (curEl) curEl.textContent = 'v' + (state.appVersion || '1.0.0');
     if (errMsg) {
-      if (latEl) latEl.textContent = '检测失败';
-      if (statusEl) statusEl.textContent = errMsg;
+      if (latEl) latEl.textContent = '连接超时';
+      if (statusEl) statusEl.textContent = errMsg + '（若当前网络无法直连 GitHub，可直接点下方按钮用浏览器打开下载页）';
       if (notesWrap) notesWrap.classList.add('hidden');
       if (btnInstall) btnInstall.classList.add('hidden');
-      if (btnRelease) btnRelease.classList.add('hidden');
+      if (btnRelease) {
+        btnRelease.classList.remove('hidden');
+        btnRelease.textContent = '浏览器打开下载页 ↗';
+        btnRelease.onclick = () => rpc('openUrl', { url: 'https://github.com/WilliamsC0312/TotoSunny/releases/latest' });
+      }
       return;
     }
     if (!info) {
