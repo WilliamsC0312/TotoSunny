@@ -31,8 +31,8 @@
 | 系统平台 | 下载文件名 | 体积 | 说明 |
 | :--- | :--- | :--- | :--- |
 | **Windows 10 / 11（64 位）** | `TotoSunny-Setup.exe` | ~8.4 MB | 单文件一键安装，免管理员权限，支持软件内一键原地自动更新 |
-| **macOS（M1 / M2 / M3 / M4 芯片）** | `TotoSunny-*-mac-arm64.dmg` | ~95 MB | 双击打开拖入「应用程序」，支持顶部菜单栏常驻弹出 |
-| **macOS（Intel 芯片）** | `TotoSunny-*-mac-x64.dmg` | ~95 MB | 同上，适配老款 Intel Mac |
+| **macOS（M1 / M2 / M3 / M4 芯片）** | `TotoSunny-1.0.0-mac-arm64.dmg` | ~95 MB | 双击打开拖入「应用程序」，支持顶部菜单栏常驻弹出 |
+| **macOS（Intel 芯片）** | `TotoSunny-*-mac-x64.dmg` | ~95 MB | 后续版本自动同步构建（适配老款 Intel Mac） |
 
 > [!NOTE]
 > **无付费签名首次打开说明（仅首次需要一次）**
@@ -66,9 +66,9 @@
   <img src="icons/toto-family-preview.png" width="92%" alt="Toto Family Icons" />
 </div>
 
-- **TOTOKO** · 翡翠森绿 — 托业学习与真题刷题站
+- **Totoko** · 翡翠森绿 — 托业学习与真题刷题站
 - **TotoSunny** · 暖阳晨曦 — 桌面天气、日历与桌宠伴侣（本项目）
-- **Totolens** · 靛紫琉璃 — 极速领域学习与知识画布
+- **Totolens** · 靛紫星穹 — 极速领域学习与知识画布
 
 ---
 
