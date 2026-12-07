@@ -1,0 +1,7 @@
+dist/
+log/
+TotoSunny.exe
+mac/node_modules/
+*.tmp
+.DS_Store
+Thumbs.db

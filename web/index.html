@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TotoSunny</title>
+  <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- 四边四角原生窗口缩放热区 -->
+    <div class="resize-handle rh-left" data-resize="left" title="拖动调整宽度"></div>
+    <div class="resize-handle rh-right" data-resize="right" title="拖动调整宽度"></div>
+    <div class="resize-handle rh-top" data-resize="top" title="拖动调整高度"></div>
+    <div class="resize-handle rh-bottom" data-resize="bottom" title="拖动调整高度"></div>
+    <div class="resize-handle rh-tl" data-resize="top-left"></div>
+    <div class="resize-handle rh-tr" data-resize="top-right"></div>
+    <div class="resize-handle rh-bl" data-resize="bottom-left" title="拖动自由调整窗口大小"></div>
+    <div class="resize-handle rh-br" data-resize="bottom-right" title="拖动自由调整窗口大小"></div>
+
+    <!-- 顶部一体化控制栏 -->
+    <header id="topBar" class="top-bar">
+      <div class="top-left">
+        <div id="viewSegGroup" class="seg-group" role="tablist">
+          <div id="segSlider" class="seg-slider"></div>
+          <button id="tabCalendar" class="seg-btn active" type="button">
+            <i data-lucide="calendar-days" class="ic-xs"></i><span>日历</span>
+          </button>
+          <button id="tabWeather" class="seg-btn" type="button">
+            <i data-lucide="cloud-sun" class="ic-xs"></i><span>天气</span>
+          </button>
+        </div>
+
+        <!-- 日历导航 -->
+        <div id="calHeaderControls" class="header-sub">
+          <button id="btnToday" class="pill-btn" type="button">今天</button>
+          <div class="month-nav">
+            <button id="btnPrevMonth" class="icon-btn-sm" type="button" title="上个月">
+              <i data-lucide="chevron-left" class="ic-sm"></i>
+            </button>
+            <span id="monthLabel" class="month-label">----年 --月</span>
+            <button id="btnNextMonth" class="icon-btn-sm" type="button" title="下个月">
+              <i data-lucide="chevron-right" class="ic-sm"></i>
+            </button>
+          </div>
+
+          <div class="picker-anchor">
+            <button id="btnCalPicker" class="pill-btn cal-picker-btn" type="button">
+              <span id="calPickerDot" class="color-dot"></span>
+              <span id="calPickerText" class="truncate-text">全部日历</span>
+              <i data-lucide="chevron-down" class="caret-ic"></i>
+            </button>
+            <div id="calPickerPopup" class="popover cal-picker-pop">
+              <div class="pop-head">
+                <span>切换日历（平铺直选）</span>
+                <button id="btnOpenCalManage" class="link-btn" type="button">管理日历</button>
+              </div>
+              <div id="calPickerGrid" class="cal-picker-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 天气收藏城市快捷胶囊 -->
+        <div id="weatherHeaderControls" class="header-sub hidden">
+          <div id="favCityPills" class="fav-city-pills"></div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <!-- 一体化全球天气胶囊 -->
+        <div class="weather-capsule">
+          <button id="btnCityPicker" class="wc-city" type="button" title="自由切换全球国家与地区">
+            <i data-lucide="map-pin" class="loc-pin"></i>
+            <span id="hdrCityName">文京区</span>
+            <i data-lucide="chevron-down" class="caret-ic"></i>
+          </button>
+          <button id="btnToggleWeatherQuick" class="wc-info" type="button" title="切换天气看板">
+            <span id="hdrWeatherIcon" class="wc-icon"></span>
+            <span id="hdrTemp" class="wc-temp">--°</span>
+            <span id="hdrRainTag" class="wc-tag">更新中</span>
+          </button>
+        </div>
+
+        <button id="btnSearchEvents" class="icon-btn" type="button" title="搜索日程与任务 (Ctrl+K)">
+          <i data-lucide="search" class="ic-md"></i>
+        </button>
+        <button id="btnRefresh" class="icon-btn" type="button" title="后台静默刷新">
+          <span id="refreshSvg" class="spin-wrap"><i data-lucide="refresh-cw" class="ic-md"></i></span>
+        </button>
+        <button id="btnSettings" class="icon-btn has-badge-anchor" type="button" title="设置与偏好">
+          <i data-lucide="sliders-horizontal" class="ic-md"></i>
+          <span id="settingsUpdateDot" class="update-dot hidden" title="发现新版本"></span>
+        </button>
+        <button id="btnMinimize" class="icon-btn" type="button" title="隐藏到系统托盘">
+          <i data-lucide="minus" class="ic-md"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 新手友好引导条（仅首次未连接任何外部日历时温和显示，一键可关闭） -->
+    <div id="authBanner" class="auth-banner hidden">
+      <div id="authBannerText" class="auth-banner-text">
+        <i data-lucide="sparkles" class="ic-xs"></i>
+        <span>当前为纯本地模式（可直接双击日期记日程），想把 Google 日历或课表同步进来？</span>
+      </div>
+      <div class="auth-banner-actions">
+        <button id="btnBannerGuide" class="btn-primary-xs" type="button">30 秒免登录导入</button>
+        <button id="btnBannerDismiss" class="btn-secondary-xs" type="button">先直接用</button>
+      </div>
+    </div>
+
+    <!-- ==================== 视图 1：宽格网页风日历 + 下方全量详单 ==================== -->
+    <main id="viewCalendar" class="view-calendar">
+      <div class="weekday-row">
+        <div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div>
+        <div class="sat">周六</div><div class="sun">周日</div>
+      </div>
+
+      <div id="monthGridContainer" class="month-grid-container"></div>
+
+      <section id="agendaSection" class="agenda-section">
+        <div class="agenda-head">
+          <div class="agenda-title-wrap">
+            <h2 id="agendaHeading" class="agenda-heading">今天 · 0 项</h2>
+            <span id="agendaDayWeather" class="day-weather-chip hidden"></span>
+            <span id="expandBadge" class="expand-badge hidden">已延展全显示</span>
+          </div>
+
+          <div class="agenda-tools">
+            <div class="mini-seg" title="切换单列或双列排版">
+              <button id="btnCol1" class="mini-seg-btn active" type="button">单列</button>
+              <button id="btnCol2" class="mini-seg-btn" type="button">双列</button>
+            </div>
+            <div class="mini-seg">
+              <button id="btnAgDay" class="mini-seg-btn active" type="button">当天</button>
+              <button id="btnAgTodo" class="mini-seg-btn" type="button">未完成</button>
+              <button id="btnAgUndated" class="mini-seg-btn" type="button">无日期</button>
+            </div>
+            <button id="btnNewEvent" class="btn-primary-xs" type="button">
+              <i data-lucide="plus" class="ic-xs"></i><span>日程</span>
+            </button>
+            <button id="btnNewTask" class="btn-secondary-xs" type="button">
+              <i data-lucide="plus" class="ic-xs"></i><span>任务</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="agendaGrid" class="agenda-grid cols-1"></div>
+
+        <div class="agenda-footer">
+          <div class="quick-add-box">
+            <i data-lucide="plus" class="quick-plus-ic"></i>
+            <input id="quickAddInput" type="text" placeholder="快速记一条任务（如：下午5点交报告），回车直接添加..." />
+          </div>
+          <button id="btnFooterSync" class="sync-pill" type="button" title="点击打开日历连接与导入向导">
+            <span class="sync-dot"></span>
+            <span id="footerSyncInfo">准备同步…</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== 视图 2：高挑一屏全球天气决策看板 ==================== -->
+    <main id="viewWeather" class="view-weather hidden">
+      <div id="wHeroCard" class="w-hero-card sky-tone-sunny">
+        <div class="w-hero-left">
+          <div class="w-hero-meta">
+            <span id="wCountryTag" class="country-badge">日本</span>
+            <span id="wLocalTime" class="local-clock">--:--</span>
+          </div>
+          <div class="w-hero-title-row">
+            <h2 id="wCityHeading" class="w-city-title">东京 · 文京区</h2>
+            <button id="btnWeatherSwitchCity" class="soft-link-btn" type="button">
+              <i data-lucide="globe" class="ic-xs"></i><span>切换国家 / 地区</span>
+            </button>
+          </div>
+          <div id="wSubStats" class="w-sub-stats">正在获取天气数据…</div>
+        </div>
+        <div class="w-hero-right">
+          <div id="wMainSvg" class="w-main-svg"></div>
+          <div id="wMainTemp" class="w-main-temp">--°</div>
+        </div>
+      </div>
+
+      <div class="w-advice-row">
+        <div class="advice-card advice-rain">
+          <div class="advice-icon">
+            <img class="meteo-icon" src="./vendor/meteocons/umbrella.svg" width="32" height="32" alt="" draggable="false" />
+          </div>
+          <div>
+            <div class="advice-label">雨时判断</div>
+            <div id="wRainConclusion" class="advice-text">正在分析未来 24 小时降水…</div>
+          </div>
+        </div>
+        <div class="advice-card advice-cloth">
+          <div class="advice-icon">
+            <img class="meteo-icon" src="./vendor/meteocons/thermometer.svg" width="32" height="32" alt="" draggable="false" />
+          </div>
+          <div>
+            <div class="advice-label">穿衣建议</div>
+            <div id="wClothConclusion" class="advice-text">正在生成体感穿衣建议…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-card w-chart-card">
+        <div class="w-card-head">
+          <div class="w-card-title-group">
+            <span class="w-card-title">未来 24 小时 · 温度曲线与降水趋势</span>
+            <span class="legend-item"><i class="lg-line"></i>气温 (°C)</span>
+            <span class="legend-item"><i class="lg-bar"></i>降水概率 (%)</span>
+          </div>
+          <div id="chartHoverReadout" class="hover-readout">悬停曲线查看逐小时精准数据</div>
+        </div>
+        <div id="hourlyChartBox" class="hourly-chart-box"></div>
+      </div>
+
+      <div class="w-card w-10day-card">
+        <div class="w-card-head">
+          <span class="w-card-title">未来 10 天预报（前 10 天已同步嵌入日历日期格）</span>
+          <span class="w-card-sub">降水概率 · 最低 / 温差区间 / 最高</span>
+        </div>
+        <div id="w10DaysList" class="w-10day-list"></div>
+      </div>
+
+      <div class="w-bottom-grid">
+        <div class="w-card w-env-card">
+          <div class="sun-arc-wrap">
+            <div class="sun-arc-head">
+              <span class="w-card-title">日出与日落</span>
+              <span id="wSunCountdown" class="sun-countdown"></span>
+            </div>
+            <svg id="sunArcSvg" viewBox="0 0 180 42" class="sun-arc-svg">
+              <line x1="4" y1="32" x2="176" y2="32" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2" stroke-dasharray="3 3"/>
+              <path d="M 12 32 Q 90 -6 168 32" fill="none" stroke="currentColor" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round"/>
+              <circle id="sunDot" cx="90" cy="13" r="4.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.6"/>
+            </svg>
+            <div class="sun-times">
+              <span class="sun-time-pill"><img class="meteo-icon" src="./vendor/meteocons/sunrise.svg" width="16" height="16" alt="" draggable="false" /><span id="wRiseTxt">--:--</span></span>
+              <span class="sun-time-pill"><img class="meteo-icon" src="./vendor/meteocons/sunset.svg" width="16" height="16" alt="" draggable="false" /><span id="wSetTxt">--:--</span></span>
+            </div>
+          </div>
+          <div class="env-metrics">
+            <div class="env-box">
+              <span class="env-badge env-hum"><i data-lucide="droplets" class="ic-sm"></i></span>
+              <div class="env-label">湿度</div>
+              <div id="wHumVal" class="env-val">--%</div>
+            </div>
+            <div class="env-box">
+              <span class="env-badge env-wind"><i data-lucide="wind" class="ic-sm"></i></span>
+              <div class="env-label">风速</div>
+              <div id="wWindVal" class="env-val">-- m/s</div>
+            </div>
+            <div class="env-box">
+              <span class="env-badge env-rain"><i data-lucide="cloud-rain" class="ic-sm"></i></span>
+              <div class="env-label">24h雨量</div>
+              <div id="wRainTotalVal" class="env-val">0.0 mm</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-card w-extra-card">
+          <div class="w-extra-head">
+            <span id="wExtraTitle" class="w-card-title extra-title-flex">
+              <i data-lucide="globe" class="ic-sm"></i><span>区域气象与时区</span>
+            </span>
+            <button id="btnOpenJmaUrl" class="link-btn link-btn-ic hidden" type="button">
+              <span>气象厅原文</span><i data-lucide="external-link" class="ic-xs"></i>
+            </button>
+          </div>
+          <div id="wExtraBody" class="w-extra-body">正在加载区域信息…</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== 右侧滑出式编辑抽屉（日程 & 任务） ==================== -->
+    <div id="drawerBackdrop" class="drawer-backdrop">
+      <div id="drawerPanel" class="drawer-panel">
+        <div class="drawer-head">
+          <div class="drawer-head-left">
+            <span id="drawerColorDot" class="drawer-color-dot"></span>
+            <span id="drawerHeading" class="drawer-title">编辑日程</span>
+          </div>
+          <button id="btnCloseDrawer" class="icon-btn-sm" type="button" title="关闭">
+            <i data-lucide="x" class="ic-sm"></i>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="field-group">
+            <label class="field-label">标题</label>
+            <input id="edTitle" class="field-input title-input" type="text" placeholder="输入名称" />
+          </div>
+
+          <!-- 日程专属字段 -->
+          <div id="eventOnlyFields">
+            <div class="field-group">
+              <label class="field-label">所属日历（颜色跟随日历）</label>
+              <div id="edCalCombo" class="color-combo">
+                <button id="edCalComboBtn" class="field-input color-combo-btn" type="button">
+                  <span id="edCalDot" class="color-dot-lg"></span>
+                  <span id="edCalName" class="color-combo-label">选择日历</span>
+                  <i data-lucide="chevron-down" class="caret-ic"></i>
+                </button>
+                <div id="edCalMenu" class="color-combo-menu"></div>
+              </div>
+              <div class="inline-create-cal">
+                <input id="edNewCalName" class="field-input" type="text" placeholder="或直接输入名称新建一个日历…" />
+                <button id="btnInlineCreateCal" class="btn-secondary-xs" type="button">
+                  <i data-lucide="plus" class="ic-xs"></i><span>新建</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="switch-card">
+                <div class="switch-copy">
+                  <span class="switch-title">全天日程</span>
+                  <span class="switch-sub">开启后按整天跨度显示，结束日期包含当天</span>
+                </div>
+                <span class="toggle-switch">
+                  <input id="edAllDay" type="checkbox" checked />
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label">开始日期</label>
+                <div class="picker-input-wrap">
+                  <i data-lucide="calendar" class="picker-ic"></i>
+                  <input id="edStartDate" class="field-input picker-field" type="text" readonly placeholder="选择日期" />
+                </div>
+              </div>
+              <div id="edStartTimeWrap" class="field-group hidden">
+                <label class="field-label">开始时间</label>
+                <div class="picker-input-wrap">
+                  <i data-lucide="clock" class="picker-ic"></i>
+                  <input id="edStartTime" class="field-input picker-field" type="text" readonly value="09:00" placeholder="选择时间" />
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label">结束日期</label>
+                <div class="picker-input-wrap">
+                  <i data-lucide="calendar" class="picker-ic"></i>
+                  <input id="edEndDate" class="field-input picker-field" type="text" readonly placeholder="选择日期" />
+                </div>
+              </div>
+              <div id="edEndTimeWrap" class="field-group hidden">
+                <label class="field-label">结束时间</label>
+                <div class="picker-input-wrap">
+                  <i data-lucide="clock" class="picker-ic"></i>
+                  <input id="edEndTime" class="field-input picker-field" type="text" readonly value="10:00" placeholder="选择时间" />
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label">地点</label>
+                <button id="btnOpenMap" class="link-btn link-btn-ic" type="button">
+                  <span>Google 地图</span><i data-lucide="external-link" class="ic-xs"></i>
+                </button>
+              </div>
+              <input id="edLocation" class="field-input" type="text" placeholder="可选地点" />
+            </div>
+          </div>
+
+          <!-- 任务专属字段 -->
+          <div id="taskOnlyFields" class="hidden">
+            <div class="field-group">
+              <label class="field-label">所属任务清单</label>
+              <div id="edTaskListCombo" class="color-combo">
+                <button id="edTaskListComboBtn" class="field-input color-combo-btn" type="button">
+                  <i data-lucide="list-todo" class="task-list-ic"></i>
+                  <span id="edTaskListName" class="color-combo-label">默认任务清单</span>
+                  <i data-lucide="chevron-down" class="caret-ic"></i>
+                </button>
+                <div id="edTaskListMenu" class="color-combo-menu"></div>
+              </div>
+            </div>
+
+            <div class="field-group switch-grid-2">
+              <label class="switch-card switch-card-compact">
+                <span class="switch-title">截止日期</span>
+                <span class="toggle-switch">
+                  <input id="edTaskDated" type="checkbox" />
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                </span>
+              </label>
+              <label class="switch-card switch-card-compact">
+                <span class="switch-title">已完成</span>
+                <span class="toggle-switch">
+                  <input id="edTaskCompleted" type="checkbox" />
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                </span>
+              </label>
+            </div>
+
+            <div id="edTaskDueWrap" class="field-group hidden">
+              <label class="field-label">截止日期</label>
+              <div class="picker-input-wrap">
+                <i data-lucide="calendar" class="picker-ic"></i>
+                <input id="edTaskDue" class="field-input picker-field" type="text" readonly placeholder="选择截止日期" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">备注</label>
+            <textarea id="edNotes" class="field-input field-textarea" rows="4" placeholder="补充说明…"></textarea>
+          </div>
+
+          <div id="edHint" class="drawer-hint"></div>
+        </div>
+
+        <div class="drawer-foot">
+          <button id="btnDrawerSave" class="btn-primary-md" type="button">保存到 Google</button>
+          <button id="btnDrawerDelete" class="btn-danger-md hidden" type="button">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 全球国家与地区自由搜索弹窗 ==================== -->
+    <div id="cityModal" class="modal-backdrop">
+      <div class="modal-box">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title">自由选择国家与地区</div>
+            <div class="modal-sub">支持中 / 日 / 英实时搜索全球任意国家、城市与区县，自动切换当地时区</div>
+          </div>
+          <button id="btnCloseCityModal" class="icon-btn-sm" type="button"><i data-lucide="x" class="ic-sm"></i></button>
+        </div>
+
+        <div class="modal-search-bar">
+          <div class="picker-input-wrap">
+            <i data-lucide="search" class="picker-ic"></i>
+            <input id="citySearchInput" class="field-input picker-field" type="text" placeholder="输入地区名：文京区、启东市、新宿、大阪、上海、伦敦、New York…" />
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <div id="searchResultsSection" class="hidden">
+            <div class="section-caption">全球搜索结果</div>
+            <div id="citySearchList" class="city-grid"></div>
+          </div>
+
+          <div class="section-caption">已收藏的常用地区（长按拖动可排序）</div>
+          <div id="savedCityList" class="city-grid"></div>
+
+          <div class="section-caption" style="margin-top:12px;">快速添加热门地区</div>
+          <div id="presetCityList" class="preset-pills"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 全局日程与任务搜索弹窗 (Ctrl+K) ==================== -->
+    <div id="searchModal" class="modal-backdrop">
+      <div class="modal-box modal-box-sm">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title">搜索日程与任务</div>
+            <div class="modal-sub">按标题、地点或备注快速定位（快捷键 Ctrl + K）</div>
+          </div>
+          <button id="btnCloseSearchModal" class="icon-btn-sm" type="button"><i data-lucide="x" class="ic-sm"></i></button>
+        </div>
+        <div class="modal-search-bar">
+          <div class="picker-input-wrap">
+            <i data-lucide="search" class="picker-ic"></i>
+            <input id="eventSearchInput" class="field-input picker-field" type="text" placeholder="输入关键词：发表、健身、作业、会议…" />
+          </div>
+        </div>
+        <div id="eventSearchList" class="modal-body search-result-list"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 日历管理弹窗（新建 / 重命名 / 改颜色 / ICS订阅） ==================== -->
+    <div id="calManageModal" class="modal-backdrop">
+      <div class="modal-box modal-box-sm">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title">管理日历与 .ics 订阅</div>
+            <div class="modal-sub">新建、改名、配色，或粘贴学校课表/iCloud/节假日 .ics 链接</div>
+          </div>
+          <button id="btnCloseCalManage" class="icon-btn-sm" type="button"><i data-lucide="x" class="ic-sm"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="section-caption">我的日历</div>
+          <div class="inline-create-cal" style="margin-bottom:10px;">
+            <input id="manageNewCalName" class="field-input" type="text" placeholder="输入新日历名称（如：ゼミ、健身、考试）" />
+            <button id="btnManageCreateCal" class="btn-primary-xs" type="button">
+              <i data-lucide="plus" class="ic-xs"></i><span>创建</span>
+            </button>
+          </div>
+          <div id="calManageList" class="cal-manage-list"></div>
+
+          <div class="section-caption" style="margin-top:16px;">.ics 外部日历订阅（免 Google 授权 · 课表/iCloud 通用）</div>
+          <div class="ics-add-box">
+            <input id="icsNameInput" class="field-input" type="text" placeholder="订阅名称（如：学校课表）" />
+            <input id="icsUrlInput" class="field-input" type="text" placeholder="粘贴 https://... 的 .ics 链接" />
+            <button id="btnAddIcsFeed" class="btn-primary-xs" type="button">
+              <i data-lucide="plus" class="ic-xs"></i><span>添加订阅</span>
+            </button>
+          </div>
+          <div id="icsFeedList" class="cal-manage-list" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 零门槛日历连接与导入向导 ==================== -->
+    <div id="syncGuideModal" class="modal-backdrop">
+      <div class="modal-box sync-guide-box">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title">连接我的日历</div>
+            <div class="modal-sub">无需复杂配置：选最顺手的一种方式，30 秒把你的日程搬上桌面</div>
+          </div>
+          <button id="btnCloseSyncGuide" class="icon-btn-sm" type="button"><i data-lucide="x" class="ic-sm"></i></button>
+        </div>
+
+        <div class="guide-tabs">
+          <button id="gTabLink" class="guide-tab active" type="button" data-guide-tab="link">
+            <span class="guide-badge">推荐 · 免登录</span>
+            <span class="guide-tab-title">粘贴日历链接</span>
+            <span class="guide-tab-sub">Google / iCloud / 课表</span>
+          </button>
+          <button id="gTabFile" class="guide-tab" type="button" data-guide-tab="file">
+            <span class="guide-badge soft">可自由编辑</span>
+            <span class="guide-tab-title">导入 .ics 文件</span>
+            <span class="guide-tab-sub">本地课表 / 导出备份</span>
+          </button>
+          <button id="gTabGoogle" class="guide-tab" type="button" data-guide-tab="google">
+            <span class="guide-badge soft">进阶 · 双向</span>
+            <span class="guide-tab-title">Google 账号</span>
+            <span class="guide-tab-sub">双向读写 + Tasks</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- 方式 1：免登录粘贴 iCal 秘密链接 -->
+          <div id="gPaneLink" class="guide-pane">
+            <div class="guide-steps-card">
+              <div class="guide-steps-head">
+                <span>如何 30 秒拿到 Google 日历免登录链接？</span>
+                <button id="btnOpenGcalSettings" class="soft-link-btn" type="button">
+                  <i data-lucide="external-link" class="ic-xs"></i><span>打开 Google 日历设置</span>
+                </button>
+              </div>
+              <ol class="guide-ol">
+                <li>点右上角打开 <strong>Google 日历设置</strong>，在左侧选你要同步的日历；</li>
+                <li>往下滑找到<strong>「整合日历」→「iCal 格式的秘密地址」</strong>，点右侧复制（苹果 iCloud 直接复制共享链接 <code>webcal://</code> 即可）；</li>
+                <li>把链接粘贴到下方，点<strong>「立即同步」</strong>，以后开机自动更新，全程无需登录！</li>
+              </ol>
+            </div>
+
+            <div class="guide-form">
+              <div class="field-group">
+                <label class="field-label">给这个日历起个名字</label>
+                <input id="guideLinkName" class="field-input" type="text" value="我的 Google 日历" placeholder="例如：Google 日历 / 学校课表 / iCloud" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">粘贴 iCal / .ics 链接</label>
+                <input id="guideLinkUrl" class="field-input" type="text" placeholder="粘贴 https://calendar.google.com/.../basic.ics 或 webcal://..." />
+              </div>
+              <div class="guide-color-row">
+                <span class="field-label">日历颜色</span>
+                <div id="guideLinkColors" class="guide-color-dots">
+                  <button type="button" class="swatch-dot active" data-gcol="#7c3aed" style="background:#7c3aed"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#2563eb" style="background:#2563eb"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#0ea5e9" style="background:#0ea5e9"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#16a34a" style="background:#16a34a"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#f59e0b" style="background:#f59e0b"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#ec4899" style="background:#ec4899"></button>
+                </div>
+              </div>
+              <button id="btnGuideSyncLink" class="btn-primary-md" type="button">立即免登录同步到桌面</button>
+            </div>
+          </div>
+
+          <!-- 方式 2：导入本地 .ics 文件 -->
+          <div id="gPaneFile" class="guide-pane hidden">
+            <div class="guide-steps-card">
+              <div class="guide-steps-head"><span>导入本地 .ics 日历文件（导入后可自由编辑）</span></div>
+              <p class="guide-desc">适合从学校教务系统、Google 日历「导出」、苹果日历或邮件里拿到的 <code>.ics</code> 文件。导入后会保存为本地日历，之后可以随时双击修改、改颜色或删除。</p>
+            </div>
+            <div class="guide-form">
+              <div class="field-group">
+                <label class="field-label">导入后的日历名称（可留空，自动用文件名）</label>
+                <input id="guideFileName" class="field-input" type="text" placeholder="例如：秋季课表 / 考试安排" />
+              </div>
+              <div class="guide-color-row">
+                <span class="field-label">日历颜色</span>
+                <div id="guideFileColors" class="guide-color-dots">
+                  <button type="button" class="swatch-dot active" data-gcol="#6366f1" style="background:#6366f1"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#0ea5e9" style="background:#0ea5e9"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#16a34a" style="background:#16a34a"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#f59e0b" style="background:#f59e0b"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#ec4899" style="background:#ec4899"></button>
+                  <button type="button" class="swatch-dot" data-gcol="#e11d48" style="background:#e11d48"></button>
+                </div>
+              </div>
+              <button id="btnGuideImportFile" class="btn-primary-md" type="button">选择电脑上的 .ics 文件并导入…</button>
+            </div>
+          </div>
+
+          <!-- 方式 3：进阶 Google 账号双向读写 -->
+          <div id="gPaneGoogle" class="guide-pane hidden">
+            <div class="guide-tip-box">
+              <strong>提示：</strong>如果只是想在桌面看 Google 日历，用第 1 种<strong>「粘贴日历链接」</strong>更简单且免登录；只有需要在桌面直接<strong>新建 / 修改</strong>并实时回写 Google 云端和 Tasks 时，才需要完成下面 2 步。
+            </div>
+
+            <div class="guide-step-row">
+              <div class="guide-step-info">
+                <div class="guide-step-title">
+                  <span>第 1 步 · 导入桌面凭据文件</span>
+                  <span id="guideCredStatus" class="guide-status-pill">未导入</span>
+                </div>
+                <div class="guide-step-sub">从 Google Cloud 创建桌面端 OAuth 客户端后下载的 JSON 文件（仅需一次）。</div>
+              </div>
+              <div class="guide-step-actions">
+                <button id="btnOpenGcloud" class="link-btn" type="button">去获取 ↗</button>
+                <button id="btnGuideImportCreds" class="btn-secondary-xs" type="button">导入 JSON…</button>
+              </div>
+            </div>
+
+            <div class="guide-step-row">
+              <div class="guide-step-info">
+                <div class="guide-step-title">
+                  <span>第 2 步 · 浏览器一键授权登录</span>
+                  <span id="guideConnStatus" class="guide-status-pill">未连接</span>
+                </div>
+                <div class="guide-step-sub">登录你的 Google 账号，授权日历与 Tasks 双向同步（凭据用系统 DPAPI 本地加密保存）。</div>
+              </div>
+              <div class="guide-step-actions">
+                <button id="btnGuideLoginGoogle" class="btn-primary-xs" type="button">连接 Google</button>
+              </div>
+            </div>
+
+            <details class="guide-collapse">
+              <summary>展开查看 Google 凭据 JSON 4 步极简获取指引</summary>
+              <ol class="guide-ol">
+                <li>打开 <strong>Google Cloud Console</strong> 新建项目，在「API 和服务 → 库」中启用 <strong>Google Calendar API</strong> 与 <strong>Google Tasks API</strong>；</li>
+                <li>进入「OAuth 同意屏幕」选「外部」，把自己的 Gmail 邮箱加入「测试用户」；</li>
+                <li>进入「凭据 → 创建凭据 → OAuth 客户端 ID」，应用类型选<strong>「桌面应用」</strong>；</li>
+                <li>下载生成的 JSON 文件，点上方<strong>「导入 JSON…」</strong>即可。</li>
+              </ol>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 检查更新弹窗 ==================== -->
+    <div id="updateModal" class="modal-backdrop">
+      <div class="modal-card update-modal-card">
+        <div class="modal-head">
+          <div class="update-head-title">
+            <span class="update-badge-ic">✨</span>
+            <span id="updateModalTitle">检查更新</span>
+          </div>
+          <button id="btnCloseUpdateModal" class="icon-btn-sm" type="button"><i data-lucide="x" class="ic-sm"></i></button>
+        </div>
+        <div class="update-body">
+          <div class="update-ver-row">
+            <div class="update-ver-box">
+              <span class="update-ver-label">当前版本</span>
+              <strong id="updCurVer">v1.0.0</strong>
+            </div>
+            <span class="update-ver-arrow">→</span>
+            <div class="update-ver-box highlight">
+              <span class="update-ver-label">最新版本</span>
+              <strong id="updLatestVer">检查中…</strong>
+            </div>
+          </div>
+          <div id="updStatusText" class="update-status-text">正在连接发布服务器检查最新版本…</div>
+          <div id="updNotesWrap" class="update-notes-wrap hidden">
+            <div class="update-notes-title">更新内容</div>
+            <pre id="updNotesText" class="update-notes-pre"></pre>
+          </div>
+          <div id="updProgressWrap" class="update-progress-wrap hidden">
+            <div class="update-progress-track">
+              <div id="updProgressBar" class="update-progress-bar"></div>
+            </div>
+            <div id="updProgressText" class="update-progress-text">正在准备下载…</div>
+          </div>
+          <div class="update-actions">
+            <button id="btnUpdRecheck" class="btn-secondary-xs" type="button">重新检查</button>
+            <button id="btnUpdOpenRelease" class="btn-secondary-xs hidden" type="button">发布页 ↗</button>
+            <button id="btnUpdInstall" class="btn-primary-xs hidden" type="button">立即更新</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 设置菜单 ==================== -->
+    <div id="settingsMenu" class="popover settings-pop">
+      <div class="pop-section-title">外观主题</div>
+      <div class="pop-seg-row">
+        <button id="themeLight" class="pop-seg-btn" type="button"><i data-lucide="sun" class="ic-xs"></i><span>浅色</span></button>
+        <button id="themeDark" class="pop-seg-btn" type="button"><i data-lucide="moon" class="ic-xs"></i><span>深色</span></button>
+        <button id="themeSystem" class="pop-seg-btn" type="button"><i data-lucide="monitor" class="ic-xs"></i><span>系统</span></button>
+      </div>
+      <div class="pop-section-title">哈基米桌宠（右键桌宠可调更多）</div>
+      <div class="pop-seg-row">
+        <button id="mascotRoam" class="pop-seg-btn" type="button"><i data-lucide="sparkles" class="ic-xs"></i><span>中</span></button>
+        <button id="mascotStay" class="pop-seg-btn" type="button"><span>小</span></button>
+        <button id="mascotMini" class="pop-seg-btn" type="button"><span>迷你</span></button>
+        <button id="mascotOff" class="pop-seg-btn" type="button"><span>隐藏</span></button>
+      </div>
+      <button id="optImportLive2D" class="menu-item" type="button">
+        <span>导入 Live2D 模型 (.model3.json / .zip)…</span>
+        <span id="lblLive2DState" class="chk"></span>
+      </button>
+      <div class="pop-section-title">节假日角标</div>
+      <div class="pop-seg-row">
+        <button id="holBoth" class="pop-seg-btn" type="button">中日</button>
+        <button id="holCn" class="pop-seg-btn" type="button">中国</button>
+        <button id="holJp" class="pop-seg-btn" type="button">日本</button>
+        <button id="holOff" class="pop-seg-btn" type="button">关闭</button>
+      </div>
+      <div class="menu-divider"></div>
+      <div class="pop-section-title">窗口大小与行为（四边可直接拖动缩放）</div>
+      <div class="setting-size-row">
+        <span>窗口宽度</span>
+        <div class="size-stepper">
+          <button id="btnWidthMinus" class="step-btn" type="button"><i data-lucide="minus" class="ic-xs"></i></button>
+          <span id="lblWidthVal" class="size-val">760px</span>
+          <button id="btnWidthPlus" class="step-btn" type="button"><i data-lucide="plus" class="ic-xs"></i></button>
+        </div>
+      </div>
+      <button id="optLockTopRight" class="menu-item" type="button"><span>锁定桌面右上角</span><span class="chk">✓</span></button>
+      <button id="optKeepBottom" class="menu-item" type="button"><span>贴在桌面最底层</span><span class="chk">✓</span></button>
+      <button id="optAutoExpand" class="menu-item" type="button"><span>任务多时底部自动延展</span><span class="chk">✓</span></button>
+      <button id="optCellWeather" class="menu-item" type="button"><span>日历格显示未来天气</span><span class="chk">✓</span></button>
+      <button id="optStartup" class="menu-item" type="button"><span>登录延迟 45 秒启动</span><span class="chk"></span></button>
+      <div class="menu-divider"></div>
+      <div class="pop-section-title">日历与同步</div>
+      <button id="optOpenSyncGuide" class="menu-item" type="button"><span>✨ 连接 / 导入我的日历…</span></button>
+      <button id="optCalManage" class="menu-item" type="button"><span>管理日历与配色…</span></button>
+      <button id="optDisconnectGoogle" class="menu-item danger-text hidden" type="button"><span>断开 Google（切回纯本地）</span></button>
+      <div class="menu-divider"></div>
+      <button id="optCheckUpdate" class="menu-item" type="button">
+        <span>检查更新</span>
+        <span id="lblAppVersion" class="ver-badge">v1.0.0</span>
+      </button>
+      <button id="optMinimize" class="menu-item" type="button"><span>最小化到系统托盘</span></button>
+      <button id="optQuit" class="menu-item danger-text" type="button"><span>退出 TotoSunny</span></button>
+    </div>
+
+    <!-- ==================== Gemini 娘桌面伙伴（右键弹出管理菜单，界面零多余按钮） ==================== -->
+    <div id="mascotLayer" class="mascot-layer" aria-label="Gemini 娘桌面伙伴">
+      <div id="mascotActor" class="mascot-actor">
+        <div id="mascotBubble" class="mascot-bubble">
+          <div id="mascotBubbleText" class="mascot-bubble-text"></div>
+          <div id="mascotBubbleActions" class="mascot-bubble-actions hidden"></div>
+        </div>
+        <div id="mascotFx" class="mascot-fx"></div>
+        <div id="mascotStage" class="mascot-stage" title="点击互动 · 右键打开菜单或导入 Live2D 模型 · 可拖动移动">
+          <div class="mascot-aura"></div>
+          <img id="mascotPropRain" class="mascot-prop-rain meteo-icon" src="./vendor/meteocons/umbrella.svg" alt="" draggable="false" />
+          <div id="mascotZzz" class="mascot-zzz"><span>Z</span><span>z</span><span>z</span></div>
+          <canvas id="mascotCanvas" class="mascot-canvas" width="240" height="300"></canvas>
+          <canvas id="live2dCanvas" class="live2d-canvas hidden"></canvas>
+          <div id="mascotShadow" class="mascot-shadow"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右键菜单（仅右键点击 Gemini 娘时出现） -->
+    <div id="mascotContextMenu" class="popover mascot-ctx-menu">
+      <button id="ctxImportLive2D" class="menu-item" type="button"><span>导入 Live2D 模型…</span></button>
+      <div id="ctxLive2DOnly" class="hidden">
+        <button id="ctxL2DMotion" class="menu-item" type="button"><span>播放动作</span></button>
+        <button id="ctxL2DExpr" class="menu-item" type="button"><span>切换表情</span></button>
+        <button id="ctxL2DZoomIn" class="menu-item" type="button"><span>放大模型 ＋</span></button>
+        <button id="ctxL2DZoomOut" class="menu-item" type="button"><span>缩小模型 −</span></button>
+        <button id="ctxL2DClear" class="menu-item" type="button"><span>切回内置立绘</span></button>
+      </div>
+      <div class="menu-divider"></div>
+      <button id="ctxMascotRoam" class="menu-item" type="button"><span>自由漫步模式</span><span class="chk">✓</span></button>
+      <button id="ctxMascotMini" class="menu-item" type="button"><span>迷你小巧尺寸</span><span class="chk"></span></button>
+      <button id="ctxMascotSleep" class="menu-item" type="button"><span>抱尾巴小憩</span><span class="chk"></span></button>
+      <div class="menu-divider"></div>
+      <button id="ctxMascotHide" class="menu-item danger-text" type="button"><span>隐藏 Gemini 娘</span></button>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script src="./vendor/lucide.min.js"></script>
+  <script src="./vendor/echarts.min.js"></script>
+  <script src="./vendor/flatpickr/flatpickr.min.js"></script>
+  <script src="./vendor/flatpickr/zh.js"></script>
+  <script src="./vendor/live2d/live2dcubismcore.min.js"></script>
+  <script src="./vendor/live2d/live2d.min.js"></script>
+  <script src="./vendor/live2d/pixi.min.js"></script>
+  <script src="./vendor/live2d/pixi-live2d-display.min.js"></script>
+  <script src="./gemini-mascot.js"></script>
+  <script src="./hagemi/hagemi-bundle.js"></script>
+  <script src="./hagemi-totosunny.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

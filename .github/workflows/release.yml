@@ -1,0 +1,135 @@
+name: Release TotoSunny (Windows + macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '发布版本号（例如 1.0.0，不带 v）'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - id: ver
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            VER="${TAG#v}"
+          else
+            VER="${{ github.event.inputs.version }}"
+            VER="${VER#v}"
+            TAG="v${VER}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: meta
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build single-file Windows installer
+        shell: pwsh
+        run: |
+          .\installer\build-setup.ps1 `
+            -Version "${{ needs.meta.outputs.version }}" `
+            -GithubRepo "${{ github.repository }}" `
+            -OutputExe ".\dist\TotoSunny-Setup.exe"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: totosunny-windows
+          path: dist/TotoSunny-Setup.exe
+
+  build-macos:
+    needs: meta
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Inject release version and GitHub repo
+        run: |
+          node -e '
+            const fs = require("fs");
+            const ver = process.env.REL_VER;
+            const repo = process.env.REL_REPO;
+            const cfg = JSON.parse(fs.readFileSync("release-config.json", "utf8"));
+            cfg.version = ver;
+            cfg.githubRepo = repo;
+            fs.writeFileSync("release-config.json", JSON.stringify(cfg, null, 2) + "\n");
+            const pkg = JSON.parse(fs.readFileSync("mac/package.json", "utf8"));
+            pkg.version = ver;
+            fs.writeFileSync("mac/package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+        env:
+          REL_VER: ${{ needs.meta.outputs.version }}
+          REL_REPO: ${{ github.repository }}
+
+      - name: Install macOS Electron dependencies
+        working-directory: mac
+        run: npm install --no-audit --no-fund
+
+      - name: Build macOS DMG (Apple Silicon arm64 + Intel x64, unsigned)
+        working-directory: mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:mac
+
+      - name: Upload macOS DMG artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: totosunny-macos
+          path: dist/*.dmg
+
+  publish-release:
+    needs: [meta, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Create Release Notes
+        run: |
+          cat << 'EOF' > release-notes.md
+          ## TotoSunny ${{ needs.meta.outputs.tag }}
+
+          ### 安装包说明
+          - **Windows（Win10 / Win11 64位）**：下载 `TotoSunny-Setup.exe`，双击一键安装（免管理员权限，已内置自动更新）。
+            - 首次运行如遇 SmartScreen 蓝框提示，点击 **更多信息 → 仍要运行** 即可。
+          - **macOS（M1/M2/M3/M4 选 `arm64.dmg`，Intel 选 `x64.dmg`）**：双击打开后拖入 `Applications（应用程序）` 即可。
+            - 因无 Apple 付费公证签名，首次打开如提示「无法验证开发者 / 已损坏」，在「系统设置 → 隐私与安全性」点一次 **仍要打开**，或在终端执行：
+              ```bash
+              xattr -cr /Applications/TotoSunny.app
+              ```
+              之后即可永久正常双击启动。
+          EOF
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: TotoSunny ${{ needs.meta.outputs.tag }}
+          body_path: release-notes.md
+          files: |
+            release-files/*.exe
+            release-files/*.dmg
