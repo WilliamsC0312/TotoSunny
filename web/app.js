@@ -2882,8 +2882,9 @@
       if (boot.platform) state.platform = boot.platform;
       if (typeof boot.updateConfigured === 'boolean') state.updateConfigured = boot.updateConfigured;
       updateVersionBadges();
-      // Mac 端自动隐藏 Windows 专属的桌面底层/45秒延迟措辞，改用更贴合 Mac 的开关文字
+      // Mac 端标记 platform-darwin 适配顶部交通灯留白，并替换更贴合 Mac 的开关文字
       if (state.platform === 'darwin') {
+        document.body.classList.add('platform-darwin');
         const lockEl = $('optLockTopRight');
         const botEl = $('optKeepBottom');
         const stEl = $('optStartup');

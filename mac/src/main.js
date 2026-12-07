@@ -137,6 +137,8 @@ function getTzOffsetSeconds() {
 
 async function buildMergedLocalSnapshot() {
   const snap = localCalendar.getSnapshot();
+  snap.configured = googleService ? googleService.configured : false;
+  snap.connected = false;
   const tzOff = getTzOffsetSeconds();
   for (const feed of settings.icsFeeds || []) {
     try {
@@ -233,6 +235,10 @@ async function handleAction(action, p = {}) {
       const calSnap = googleService.connected
         ? (googleService.loadCachedSnapshot() || await buildMergedLocalSnapshot())
         : await buildMergedLocalSnapshot();
+      if (calSnap) {
+        calSnap.configured = googleService.configured;
+        calSnap.connected = googleService.connected;
+      }
       const relCfg = updateService.loadConfig();
       return {
         settings: { ...settings, startupEnabled: Boolean(app.getLoginItemSettings().openAtLogin) },
@@ -287,7 +293,18 @@ async function handleAction(action, p = {}) {
     }
 
     case 'reorderSavedLocations': {
-      if (Array.isArray(p.locations) && p.locations.length > 0) {
+      if (Array.isArray(p.ids) && p.ids.length > 0) {
+        const byId = new Map((settings.savedLocations || []).map((x) => [x.id, x]));
+        const next = [];
+        for (const id of p.ids) {
+          if (byId.has(id)) { next.push(byId.get(id)); byId.delete(id); }
+        }
+        for (const rest of byId.values()) next.push(rest);
+        if (next.length > 0) {
+          settings.savedLocations = next;
+          saveSettings();
+        }
+      } else if (Array.isArray(p.locations) && p.locations.length > 0) {
         settings.savedLocations = p.locations;
         saveSettings();
       }
@@ -330,12 +347,11 @@ async function handleAction(action, p = {}) {
         color: String(p.color || '#7c3aed').trim()
       };
       if (!feed.url) throw new Error('请输入有效的 iCal (.ics / webcal://) 订阅链接。');
-      // 立即验证订阅地址可用
-      await localCalendar.fetchIcsFeed(feed, getTzOffsetSeconds());
+      // 立即验证订阅地址可用并拿到条数
+      const fetched = await localCalendar.fetchIcsFeed(feed, getTzOffsetSeconds());
       settings.icsFeeds.push(feed);
       saveSettings();
-      const calendar = await handleAction('syncGoogle', { year: p.year, month: p.month });
-      return { settings, calendar };
+      return { settings, calendar: fetched.calendar, events: fetched.events };
     }
 
     case 'importIcsFile': {
@@ -348,15 +364,19 @@ async function handleAction(action, p = {}) {
         return { cancelled: true };
       }
       const res = localCalendar.importIcsFile(picked.filePaths[0], p.name, p.color, getTzOffsetSeconds());
-      const calendar = await buildMergedLocalSnapshot();
-      return { cancelled: false, importedCount: res.importedCount, calendarName: res.calendar.name, calendar };
+      return {
+        cancelled: false,
+        calendar: res.calendar,
+        count: res.importedCount,
+        importedCount: res.importedCount,
+        calendarName: res.calendar.name
+      };
     }
 
     case 'removeIcsFeed': {
       settings.icsFeeds = (settings.icsFeeds || []).filter((f) => f.id !== p.id);
       saveSettings();
-      const calendar = await handleAction('syncGoogle', { year: p.year, month: p.month });
-      return { settings, calendar };
+      return settings;
     }
 
     case 'importGoogleCredentials': {
@@ -383,21 +403,21 @@ async function handleAction(action, p = {}) {
     }
 
     case 'saveEvent': {
-      if (googleService.connected && !p.isLocal) await googleService.saveEvent(p);
-      else localCalendar.saveEvent(p);
-      return handleAction('syncGoogle', p);
+      const isLocal = Boolean(p.isLocal) || String(p.calendarId || '').startsWith('local-');
+      if (googleService.connected && !isLocal) return googleService.saveEvent(p);
+      return localCalendar.saveEvent(p);
     }
 
     case 'deleteEvent': {
-      if (googleService.connected && !p.isLocal) await googleService.deleteEvent(p.calendarId, p.id);
+      const isLocal = Boolean(p.isLocal) || String(p.calendarId || '').startsWith('local-');
+      if (googleService.connected && !isLocal) await googleService.deleteEvent(p.calendarId, p.id);
       else localCalendar.deleteEvent(p.id);
-      return handleAction('syncGoogle', p);
+      return { ok: true };
     }
 
     case 'createCalendar': {
-      if (googleService.connected) await googleService.createCalendar(p.name, p.color);
-      else localCalendar.createCalendar(p.name, p.color);
-      return handleAction('syncGoogle', p);
+      if (googleService.connected) return googleService.createCalendar(p.name, p.color);
+      return localCalendar.createCalendar(p.name, p.color);
     }
 
     case 'renameCalendar': {
@@ -406,20 +426,21 @@ async function handleAction(action, p = {}) {
       } else {
         localCalendar.renameCalendar(p.id, p.name);
       }
-      return handleAction('syncGoogle', p);
+      return { ok: true };
     }
 
     case 'updateCalendarColor': {
+      const hex = p.customHex || p.hex || p.backgroundColor || '';
       const feed = (settings.icsFeeds || []).find((f) => f.id === p.id);
       if (feed) {
-        feed.color = p.hex || p.backgroundColor || feed.color;
+        feed.color = hex || feed.color;
         saveSettings();
-      } else if (googleService.connected && !String(p.id || '').startsWith('local-')) {
-        await googleService.updateCalendarColor(p.id, p.colorId, p.hex || p.backgroundColor);
-      } else {
-        localCalendar.updateCalendarColor(p.id, p.hex || p.backgroundColor);
+        return { id: feed.id, color: feed.color };
       }
-      return handleAction('syncGoogle', p);
+      if (googleService.connected && !Boolean(p.isLocal) && !String(p.id || '').startsWith('local-')) {
+        return googleService.updateCalendarColor(p.id, p.colorId, hex);
+      }
+      return localCalendar.updateCalendarColor(p.id, hex, p.colorId);
     }
 
     case 'deleteCalendar': {
@@ -427,24 +448,27 @@ async function handleAction(action, p = {}) {
       if (feedIdx >= 0) {
         settings.icsFeeds.splice(feedIdx, 1);
         saveSettings();
-      } else if (googleService.connected && !String(p.id || '').startsWith('local-')) {
+      } else if (googleService.connected && !Boolean(p.isLocal) && !String(p.id || '').startsWith('local-')) {
         await googleService.deleteCalendar(p.id);
       } else {
         localCalendar.deleteCalendar(p.id);
       }
-      return handleAction('syncGoogle', p);
+      return { ok: true, settings };
     }
 
     case 'saveTask': {
-      if (googleService.connected && !p.isLocal) await googleService.saveTask(p);
-      else localCalendar.saveTask(p);
-      return handleAction('syncGoogle', p);
+      const reqListId = p.listId || p.taskListId || '';
+      const isLocal = Boolean(p.isLocal) || reqListId.startsWith('local-');
+      if (googleService.connected && !isLocal) return googleService.saveTask(p);
+      return localCalendar.saveTask(p);
     }
 
     case 'deleteTask': {
-      if (googleService.connected && !p.isLocal) await googleService.deleteTask(p.taskListId, p.id);
+      const reqListId = p.listId || p.taskListId || '';
+      const isLocal = Boolean(p.isLocal) || reqListId.startsWith('local-');
+      if (googleService.connected && !isLocal) await googleService.deleteTask(reqListId, p.id);
       else localCalendar.deleteTask(p.id);
-      return handleAction('syncGoogle', p);
+      return { ok: true };
     }
 
     case 'setDesiredHeight': {
@@ -640,6 +664,11 @@ function createWindow() {
         .top-bar button, .top-bar input, .top-bar .popover, .top-bar .seg-group, .top-bar .weather-capsule { -webkit-app-region: no-drag; }
       `).catch(() => {});
     }
+  });
+
+  mainWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
   });
 
   mainWin.loadURL('totosunny-app://local/index.html');

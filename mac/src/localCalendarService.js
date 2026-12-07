@@ -160,12 +160,18 @@ class LocalCalendarService {
   }
 
   getSnapshot() {
+    const normTasks = (this.store.tasks || []).map((t) => ({
+      ...t,
+      listId: t.listId || t.taskListId || 'local-tasks',
+      listName: t.listName || t.taskListName || '本地待办',
+      isLocal: true
+    }));
     return {
       calendars: [...this.store.calendars],
       calendarColors: defaultPalette(),
       events: [...this.store.events],
       taskLists: [...this.store.taskLists],
-      tasks: [...this.store.tasks]
+      tasks: normTasks
     };
   }
 
@@ -205,11 +211,15 @@ class LocalCalendarService {
 
   saveTask(p) {
     const id = p.id || uid('loc_tk');
-    const tl = this.store.taskLists.find((x) => x.id === p.taskListId) || this.store.taskLists[0];
+    const reqListId = p.listId || p.taskListId;
+    const tl = this.store.taskLists.find((x) => x.id === reqListId) || this.store.taskLists[0];
     const title = String(p.title || '').trim();
     if (!title) throw new Error('请填写任务名称。');
     const item = {
       id,
+      etag: '',
+      listId: tl.id,
+      listName: tl.name,
       taskListId: tl.id,
       taskListName: tl.name,
       color: tl.color || '#0284c7',
@@ -217,7 +227,8 @@ class LocalCalendarService {
       title,
       notes: String(p.notes || ''),
       dueDate: String(p.dueDate || ''),
-      completed: Boolean(p.completed)
+      completed: Boolean(p.completed),
+      completedAt: Boolean(p.completed) ? new Date().toISOString() : ''
     };
     this.store.tasks = this.store.tasks.filter((x) => x.id !== id);
     this.store.tasks.push(item);
@@ -258,8 +269,13 @@ class LocalCalendarService {
     this.save();
   }
 
-  updateCalendarColor(calId, hex) {
-    const color = String(hex || '#2563eb').trim();
+  updateCalendarColor(calId, hex, colorId) {
+    let color = String(hex || '').trim();
+    if (!color && colorId && String(colorId).startsWith('local-')) {
+      const idx = parseInt(String(colorId).slice(6), 10);
+      if (idx >= 0 && idx < DEFAULT_HEXES.length) color = DEFAULT_HEXES[idx];
+    }
+    if (!color) color = '#2563eb';
     for (const c of this.store.calendars) {
       if (c.id === calId) c.color = color;
     }
@@ -267,6 +283,7 @@ class LocalCalendarService {
       if (e.calendarId === calId) e.color = color;
     }
     this.save();
+    return { id: calId, color };
   }
 
   deleteCalendar(calId) {

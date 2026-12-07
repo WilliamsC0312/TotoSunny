@@ -297,19 +297,35 @@ class GoogleService {
           if (t.deleted) continue;
           tasks.push({
             id: t.id,
+            etag: t.etag || '',
+            listId: tl.id,
+            listName: tl.name,
             taskListId: tl.id,
             taskListName: tl.name,
             color: tl.color,
             title: t.title || '(无标题)',
             notes: t.notes || '',
             dueDate: t.due ? String(t.due).slice(0, 10) : '',
-            completed: t.status === 'completed'
+            completed: t.status === 'completed',
+            completedAt: t.completed || ''
           });
         }
       } catch {}
     }
 
-    const snap = { calendars, calendarColors, events, taskLists, tasks, syncedRangeStart: timeMin.slice(0, 10), syncedRangeEnd: timeMax.slice(0, 10) };
+    const snap = {
+      configured: this.configured,
+      connected: this.connected,
+      calendars,
+      calendarColors,
+      events,
+      taskLists,
+      tasks,
+      rangeStart: timeMin.slice(0, 10),
+      rangeEnd: timeMax.slice(0, 10),
+      syncedRangeStart: timeMin.slice(0, 10),
+      syncedRangeEnd: timeMax.slice(0, 10)
+    };
     try { fs.writeFileSync(this.cacheFile, JSON.stringify(snap), 'utf8'); } catch {}
     return snap;
   }
@@ -332,10 +348,27 @@ class GoogleService {
       body.end = { dateTime: `${p.endDate || p.startDate}T${p.endTime || '10:00'}:00`, timeZone: tz };
     }
     const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`;
-    if (p.id) {
-      return this._api(`${base}/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: JSON.stringify(body) });
-    }
-    return this._api(base, { method: 'POST', body: JSON.stringify(body) });
+    const res = p.id
+      ? await this._api(`${base}/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: JSON.stringify(body) })
+      : await this._api(base, { method: 'POST', body: JSON.stringify(body) });
+
+    return {
+      id: (res && res.id) || p.id || '',
+      etag: (res && res.etag) || '',
+      calendarId: calId,
+      calendarName: p.calendarName || 'Google 日历',
+      color: p.color || '#1a73e8',
+      role: 'owner',
+      isLocal: false,
+      title: (res && res.summary) || p.title,
+      location: (res && res.location) || p.location || '',
+      description: (res && res.description) || p.description || '',
+      allDay: Boolean(p.allDay),
+      startDate: p.startDate || '',
+      endDate: p.endDate || p.startDate || '',
+      startTime: p.allDay ? '' : (p.startTime || '09:00'),
+      endTime: p.allDay ? '' : (p.endTime || '10:00')
+    };
   }
 
   async deleteEvent(calId, eventId) {
@@ -343,16 +376,35 @@ class GoogleService {
   }
 
   async saveTask(p) {
-    const listId = p.taskListId || '@default';
+    const listId = p.listId || p.taskListId || '@default';
     const body = {
       title: p.title,
       notes: p.notes || '',
       status: p.completed ? 'completed' : 'needsAction'
     };
     if (p.dueDate) body.due = `${p.dueDate}T00:00:00.000Z`;
+    else body.due = null;
+    if (!p.completed) body.completed = null;
     const base = `https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(listId)}/tasks`;
-    if (p.id) return this._api(`${base}/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: JSON.stringify(body) });
-    return this._api(base, { method: 'POST', body: JSON.stringify(body) });
+    const res = p.id
+      ? await this._api(`${base}/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: JSON.stringify(body) })
+      : await this._api(base, { method: 'POST', body: JSON.stringify(body) });
+
+    return {
+      id: (res && res.id) || p.id || '',
+      etag: (res && res.etag) || '',
+      listId,
+      listName: p.listName || p.taskListName || 'Google Tasks',
+      taskListId: listId,
+      taskListName: p.listName || p.taskListName || 'Google Tasks',
+      color: '#0284c7',
+      isLocal: false,
+      title: (res && res.title) || p.title,
+      notes: (res && res.notes) || p.notes || '',
+      dueDate: (res && res.due) ? String(res.due).slice(0, 10) : (p.dueDate || ''),
+      completed: res ? res.status === 'completed' : Boolean(p.completed),
+      completedAt: (res && res.completed) || ''
+    };
   }
 
   async deleteTask(listId, taskId) {
@@ -364,10 +416,19 @@ class GoogleService {
       method: 'POST',
       body: JSON.stringify({ summary: name })
     });
+    let finalColor = color || '#1a73e8';
     if (color && created && created.id) {
-      await this.updateCalendarColor(created.id, '', color).catch(() => {});
+      const colRes = await this.updateCalendarColor(created.id, '', color).catch(() => null);
+      if (colRes && colRes.color) finalColor = colRes.color;
     }
-    return created;
+    return {
+      id: created.id,
+      name: created.summary || name,
+      role: 'owner',
+      color: finalColor,
+      primary: false,
+      isLocal: false
+    };
   }
 
   async renameCalendar(calId, name) {
@@ -381,10 +442,14 @@ class GoogleService {
     const useRgb = Boolean(backgroundColor && backgroundColor.startsWith('#'));
     const qs = useRgb ? '?colorRgbFormat=true' : '';
     const body = useRgb ? { backgroundColor, foregroundColor: '#ffffff' } : { colorId };
-    await this._api(`https://www.googleapis.com/calendar/v3/users/me/calendarList/${encodeURIComponent(calId)}${qs}`, {
+    const res = await this._api(`https://www.googleapis.com/calendar/v3/users/me/calendarList/${encodeURIComponent(calId)}${qs}`, {
       method: 'PATCH',
       body: JSON.stringify(body)
     });
+    return {
+      id: calId,
+      color: (res && res.backgroundColor) || backgroundColor || '#1a73e8'
+    };
   }
 
   async deleteCalendar(calId) {
